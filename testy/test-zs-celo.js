@@ -190,7 +190,9 @@ const ukaz = p => p.evaluate(() => { document.querySelectorAll('.toast').forEach
   check('po puštění: -XZ6 napájí -FA6, šňůra zmizí, nic se nekreslí navíc', await p.evaluate(u => zsZasNajit('z5').napajen === u && !document.querySelector('#zs-celo .zs-guma') && !(__rz.celo.vodice || []).length, FA[5]));
   await p.keyboard.press('Control+z'); await w(200);
   check('Ctrl+Z spojení vrátí (nepřipojeno)', await p.evaluate(() => !zsZasNajit('z5').napajen));
-  await tahM(await stred(jSel(FA[5])), await stred(zSel('z5')));
+  const rady0 = await p.evaluate(() => JSON.stringify(__rz.rady.map(r => r.prvky.map(x => x.uid + ':' + (x.mezera || 0)))));
+  const duch = await tahM(await stred(jSel(FA[5])), await stred(zSel('z5')), () => p.evaluate(() => ({ duch: !!document.querySelector('.rz-duch'), tah: !!window.__rzTah, tazeny: !!document.querySelector('#rz-pohled .rz-tazeny') })));
+  check('tah z jističe v čele nehýbe jističem v čelním pohledu (žádný duch, řady beze změny)', !duch.duch && !duch.tah && !duch.tazeny && await p.evaluate(r => JSON.stringify(__rz.rady.map(q => q.prvky.map(x => x.uid + ':' + (x.mezera || 0)))) === r, rady0), JSON.stringify(duch));
   check('tah obráceně z jističe na zásuvku spojí taky', await p.evaluate(u => zsZasNajit('z5').napajen === u, FA[5]));
   await tahM(await stred(zSel('z5')), await stred(zSel('z4')));
   check('zásuvka na zásuvku se nespojí (napájení beze změny)', await p.evaluate(u => zsZasNajit('z5').napajen === u, FA[5]));

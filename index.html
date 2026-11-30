@@ -36761,6 +36761,7 @@ function rozvEditorAktivni() {
 document.addEventListener('pointerdown', function (e) {
   if (!rozvEditorAktivni() || e.button !== 0) return;
   var t = e.target; if (!t.closest) return;
+  if (t.closest('#zs-celo')) return;   // čelo zásuvkové skříně má vlastní ovládání (jistič v okně čela se tu netahá)
   var hrT = !__rz.napRezim ? rzhTahZaklad(t, e.clientX, e.clientY, e.pointerType === 'touch') : null;   // v režimu Zapojení se hřeben nehýbe
   if (hrT) {   // hřeben: kraj = roztáhnout / zkrátit, tělo = posun (myš i prst)
     hrT.x0 = e.clientX; hrT.y0 = e.clientY; hrT.akt = false; __rzTah = hrT;

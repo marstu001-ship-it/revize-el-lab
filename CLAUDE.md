@@ -4638,6 +4638,9 @@ a **⚡ Zapojit automaticky** z pohledu Zapojení zmizely.
   žlutá šňůra (`.zs-guma`, nad nesprávným cílem červená) a rozsvícený cíl; puštění zapíše jen **`z.napajen`**
   (totéž co „Napájí ji", přes `rozvZmena` = ZPĚT / Ctrl+Z). Zásuvka na zásuvku nic. Klik bez tahu vybere.
   Dlouhý stisk prstem dál otevře nabídku.
+  **Jistič v okně čela se při tahu NEPŘESOUVÁ v čelním pohledu** — `#zs-celo` leží uvnitř `#rz-pohled`
+  a obecný posluchač tažení přístrojů (`'#rz-pohled [data-puid]'`) ho dřív chytal taky (nad čelním pohledem
+  táhl ducha jističe); `#zs-celo` má proto v tom posluchači výjimku (2026-11-30, hlášení uživatele).
 - **Pod zásuvkou** jen „← -FA2 C32/1 10 kA" (modře), bez napájení červeně „nepřipojeno – táhněte na jistič".
   **Najetí** na zásuvku / jistič rozsvítí pár (`zsParZvyraznit`, třída `.zs-par`, obnoví se i po překreslení
   čela a DIN). U jističe ve vlastnostech „→ napájí zásuvku: -XZ2 … -XZ3".
