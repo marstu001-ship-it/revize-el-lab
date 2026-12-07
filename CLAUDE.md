@@ -1236,7 +1236,8 @@ na samoukládání): všude před `dokNovy` / `dokOtevrit` výslovné `dokUlozit
 + uložení), `test-knihovna-uloziste.js` (výslovné uložení před kontrolou dat), `test-otepleni-pv.js`
 (uložení beze změny), `test-otepleni-vetrani.js` (porovnání bez klíče `vetrani` na obou stranách),
 `test-rozvadec-napajeni.js` a `test-rozvadec-stara-data.js` (uložení beze změny = data bajtově jako
-uložená; co by se zapsalo při změně, se porovnává přes formulář se starou verzí), `test-rozvadec-objekty.js`,
+uložená; výslovné uložení se změnou = bajtově totéž, co zapsala stará verze — `test-rozvadec-stara-data.js` porovnává
+co se uloží, ne kdy, a projde proti HEAD i proti verzi s autoukládáním bez proměnné STARA), `test-rozvadec-objekty.js`,
 `test-rozvadec-psc.js` (převod DBO → PSC a ZPĚT se uloží tlačítkem), `test-rozvadec.js` (text stavu nového
 dokumentu), `test-rozvadec-z-revize.js`, `test-riziko-lps.js` (uložení před odchodem na seznam),
 `test-mobil.js` (úklid stavu uloží změny před odchodem). Kontroly ukládaných dat zůstaly všechny.
