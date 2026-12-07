@@ -221,7 +221,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.149 · 2026-11-27**
+**Aktuální verze: v9.155 · 2026-12-04**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -284,6 +284,195 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## Import z Metrel ES Manageru (.padfx) do zprávy elektro (v9.154, blok „IMPORT Z METREL ES MANAGER")
+
+Zadání uživatele 2026-12-03, snímky schválené 2026-12-04. **Jen čtení** souboru
+MESM (MI 3155) → rozvaděče, obvody a naměřené hodnoty v tabulce měření.
+Tlačítko **„📥 Načíst z Metrel ES Manageru (.padfx)"** v záložce Měření
+(`mtlVybratSoubor`) nebo **přetažení** `.padfx` do okna (jen otevřená zpráva
+elektro, ne dokončená). Do Novinek nejde.
+
+- **Formát** (`padfx_format.md` od uživatele, odvozený z vlastního souboru, ne
+  z dokumentace Metrelu): ZIP s `DataSource.padf` (XML s BOM), `<Data>` = plochý
+  seznam `<SO>`, strom přes `PID`. Rozbaluje existující `zipCti()`
+  (DecompressionStream), žádná knihovna. **Měření bývá zabalené v automatickém
+  testu** (`<Ms><AT>…<Steps><Step><Commands><Command><Ms><M>`) — bere se každé
+  `<M>` s vlastním `<MID>`; měření bez jediné hodnoty výsledku se nepočítá.
+- **Vzor dat = budova C1 v souboru uživatele** (skutečný soubor zákazníka —
+  **do repozitáře nikdy**, jen scratchpad). Pole: rozvaděč (OID 2) 71 název,
+  73 umístění (+ 72 popis za pomlčkou), 3/14/15 síť, napětí, kmitočet
+  (→ konec pole Přívod), 27/28/430/34 hlavní jistič (→ pole Hlavní jistič a jiný
+  řádek „Hlavní jistič …"); obvod (OID 9) / obvod s chráničem (OID 10)
+  **95 číslo obvodu** (FA1, FI7; „02" + název „FA02 - …" → FA02), 96/119 název,
+  **97 popis pojistky** (→ Značka; u OID 10 pole 120), 108 + 110 jištění,
+  625 / **99** typ kabelu + 106 žil + 102 průřez → „CYKY-j 3×2,5",
+  **113 = typ chrániče**, když je A/AC/B/F, jinak značka; 114 IΔn, 115 In chrániče.
+- **Úpravy v9.155 (pokyn uživatele 2026-12-04):**
+  - **Isc = výdržný zkratový proud přístroje (kA)**, ne Ipsc z měření: `MTL_ICN`
+    — značka OEZ OLI / OEZ LTN → 10, jinak prázdné.
+  - **Sloupec A = póly × proud** (`mtlAPoly`): chránič / jističochránič 3 žíly
+    → 2x, 5 žil → 4x; jistič 4–5 žil → 3x, 2–3 → 1x; bez 106 jen proud
+    (chránič bez 106 = největší počet žil obvodů pod ním, `mtlZilPod`).
+  - **Rpe jen z MID 94**; R 200 mA (MID 7) se nepřevádí ani nehlásí (prázdná mapa).
+  - **Jističochránič (OID 10 bez 115) = hlavička chrániče** Ch. „B/A" (108 + typ)
+    s kabelem a řádky A+ / A− (dřív jeden řádek s horší hodnotou). Ch. mimo
+    nabídku → typ chrániče + poznámka.
+  - **Hlavní jistič jen s charakteristikou (430).** Bez ní je to vypínač (OEZ ASN):
+    pole Hlavní jistič prázdné (strom pak nehlásí falešný nesoulad), jiný řádek
+    „Hlavní vypínač …" — a ten se nevytvoří, je-li vypínač v souboru zapsaný
+    jako obvod (95 začíná Q nebo „vypínač" v názvu; tak to má uživatel u RSprakt).
+- **Převod OID 10:** s obvody pod sebou = **hlavička chrániče** (A+ / A−) a pod ní
+  jeho obvody; test chrániče měřený přes ty obvody patří hlavičce. Bez podřízených
+  obvodů a s 115 = hlavička + obvod; bez 115 = **RCBO** jeden řádek Ch. „B/A".
+- **Měření → sloupce** (`MTL_MAPA`): MID 4 Riso (R 9), 7 **R 200 mA** (R 21 → Rpe),
+  13 **RCD I** (R 124/125 IΔ +/−, 114 Uc), 14 RCD Auto (+ časy 116/117, 120/121),
+  16 Zs rcd (205, 34), 94 Rpe (253), 111 AUTO TN (261, 271, 253),
+  183 Z auto (261 Zs, 271 Ipsc LPE), 20 zemní odpor (43 → pole „Naměřený zemní
+  odpor", jen když je prázdné). MID 7 a 13 odvozené z C1 (uživatel je v popisu
+  formátu neměl). Jednotky se převedou (MΩ, kA, mA, ms), „>" / „<" zůstává.
+- **Víc měření téhož = ČASOVĚ POSLEDNÍ** (pokyn uživatele 2026-12-04:
+  nepoužívaná zásuvka napoprvé vyjde hůř, po druhém zasunutí se kontakty
+  očistí). Různé druhy téže veličiny (Riso L/PE a N/PE podle MP 11) = u každého
+  poslední, do sloupce horší. Obvod bez měření = prázdné buňky.
+- Zásuvky / osvětlení pod obvodem (OID 46, 50, 52) nesou měření obvodu;
+  přípojnice, zemnič, svorkovnice, hromosvod (13, 14, 19, 44, 59) = jiný řádek
+  s hodnotami. Neznámý druh měření nebo objektu = **„nezařazeno" s cestou**
+  v okně (do zprávy nic). Měření na rozvaděči s fází (MP 257 L1–L3) → Z a Ik fáze.
+- **Navazující rozvaděč** (OID 2 pod obvodem): obvod napájí jeho uid (strom
+  rozvaděčů se zapne), Přívod = kabel a jištění obvodu nadřazeného rozvaděče
+  „CYKY-j 5×10 z RH100 (FA02, B 25 A); TN-C-S, 230/400 V, 50 Hz".
+- **Okno** `#modal-metrel` (`mtlVykreslit`): strom libovolné hloubky (rozbalený
+  kořen, do 10 rozvaděčů celý), u uzlu počet rozvaděčů a měření, u rozvaděče
+  obvody, měření a datum posledního měření; třístavové zaškrtávátko (uzel vybere
+  zobrazené rozvaděče pod sebou, rozvaděč jen sám sebe), hledání (rozbalí cestu,
+  `<mark>`), filtry „jen s měřením" a „měřeno od", souhrn, sbalené „Nezařazeno".
+- **Rozvaděč se stejným názvem už ve zprávě** → krok s volbou **přidat jako jiný
+  (výchozí) / přepsat** (přepsat drží uid = vazby zůstanou). Prázdný výchozí
+  rozvaděč čerstvé zprávy import nahradí (`mtlPrazdnyRozv`).
+- **Převádí se přes data**: `mtlPrevod()` skládá pole ve formátu
+  `getData().rozvadece` a kreslí ho **`rozvadeceObnovit(list, o)`** — vytažená
+  z `nacistData()` beze změny chování (`o.drzetSkupiny` jen pro import / ZPĚT:
+  skupiny `rcd-N` si drží jméno). **Import = jedno ZPĚT / Ctrl+Z**, zpráva po
+  vrácení bajtově stejná (mimo `timestamp`).
+
+Test: `testy/test-metrel-import.js` (52 kontrol — ukázka uživatele, vlastní
+`.padf` v testu s automatickým testem a časově posledním měřením, areál 100
+rozvaděčů `testy/vstupy/metrel-areal.padfx` ze skriptu `metrel-areal.py`:
+okno pod 1 s, strom, hledání, filtry, výběr patra, propojení, přepsat / jiný,
+ZPĚT bajtově, dokončená zpráva, přetažení, cizí soubor). V `test-mobil.js`
+stavy „modal-metrel (strom, hledání)" a „… (rozvaděč už ve zprávě)".
+
+## Barvy v tabulce měření (v9.155, blok „BARVY MĚŘENÍ")
+
+Pokyn uživatele 2026-12-04, meze schválené týž den. Jen formulář (třídy `mz-ok` /
+`mz-chyba` na buňce + bublina s mezí), **do dat ani PDF nic**. Přepočet jede s Zs mezí
+(`mezPrepocet()` na konci `zsLimPrepocet()`), takže stačí stávající posluchače.
+
+- **Riso** ≥ 1 MΩ (ČSN 33 2000-6 ed.2, tab. 6.1), **Ut** ≤ 50 V, **Rpe** — norma
+  mez nemá, **výchozí nebarví**; všechny tři jdou nastavit v Nastavení → „🎨 Barvy
+  v tabulce měření" (`STORE.technik.mez`, ukládá se jen změněné — žádný nový klíč STORE).
+- **Vybavovací proud podle typu chrániče** (Ch. za lomítkem, u podřádku z hlavičky):
+  AC 0,5–1 × IΔn, A a F (zkouška pulzním proudem A+ / A−) 0,35–1,4 × IΔn,
+  B a neznámý typ nebarví. Časy: při IΔn ≤ 300 ms, při 5 × IΔn ≤ 40 ms
+  (ČSN 33 2000-6 ed.2, příloha NA). Typ S se nerozlišuje (Ch. ho nemá).
+- Hodnota „>999", „<0,1", s jednotkou se vyhodnotí, jen když jde rozhodnout; text nic.
+
+Test: `testy/test-barvy-mereni.js` (17). Do Novinek nejde.
+
+## Kontrola zprávy před PDF (v9.153, blok „KONTROLA ZPRÁVY PŘED PDF")
+
+Nápad kolegy, schválil uživatel 2026-12-03. Rozšiřuje dřívější `pdfChybejiciPole()`
+(ta zůstala v kódu, nic ji už nevolá) — **žádné nové tlačítko, žádná kontrola
+u „✓ Dokončit"**. `generujPDFAsk()` zavolá `kontrolaZpravy()`; bez nálezů jde
+PDF rovnou jako dřív, s nálezy okno `#modal-pdf-options` (obsah `#pdf-warnings`,
+`kzVykreslit`): skupiny **⛔ Chyby / ⚠ Upozornění**, každá položka (`.kz-polozka`)
+klikací → `kzSkok`: zavře okno, přepne záložku, otevře `<details>`, odroluje,
+zaměří pole (u rich polí editor), zvýrazní ho (`.kz-zvyrazni`) a zopakuje text
+v hlášce. **„✎ Opravit"** (`kzOpravit`) = skok na první chybu, **„Přesto
+vygenerovat PDF"** (`#kz-presto`, `generujPDFPotvrzeno` → `__kzPokracuj`).
+S chybou je hlavní akcí Opravit, se samými upozorněními „Vygenerovat PDF".
+Spotřebiče jdou přes kontrolu taky (dřív ne) a pokračují do `spotrebiceNahled`.
+
+- **POJISTKA — tisk se nesmí nikdy zablokovat:** každé pravidlo ve vlastním
+  try/catch (spadlé jen do konzole, ostatní běží), celá `kontrolaZpravy()`
+  i `kzVykreslit()` v try/catch → při výjimce se PDF vygeneruje jako dřív.
+- **Nic se nemění a neukládá** — kontrola jen čte (`getData()` a DOM).
+- **Pravidla = tabulka `KZ_PRAVIDLA`** `{ id, u: 'chyba'|'upoz', typy, nv, test(K) }`;
+  test vrací `[{ t, el }]`. Nové pravidlo = jeden řádek. `nv` = písmeno
+  NV 190/2022 Sb. § 10 odst. 1 (v okně jen paragraf a písmeno, nic se neopisuje).
+- **Nález, jehož pole technik v tomto typu zprávy nevidí** (záložka jiného typu,
+  schovaná karta), se zahodí (`kzDosazitelne`) — pravidla se nehlídají typ po typu.
+  `vzdy: true` výjimku obchází (technik ze spotřebičů, přístroje v okně).
+- **Typy:** elektro a LPS celá kontrola; stroje a spotřebiče jen chyby (data,
+  povinné, výsledek), IČO a platnost kalibrace (`KZ_VSE` vs. `KZ_REVIZE`).
+- **Chyby:** povinné (ev. č., místo, zahájení, ukončení — spotřebiče ho nemají —,
+  technik); `datum-nesmysl` = `validity.badInput` (den, který neexistuje)
+  nebo rok mimo rozsah (zahájení/přerušení/ukončení/vypracování/předání
+  2000 až letos + 1, ostatní data 1950–2099); příští ≤ datum revize; zahájení
+  po ukončení; přerušení do před od (rozhodnutí 2026-12-03); chybí výsledek
+  nebo závěr; „neschopno" bez jediné závady; spotřebič bez celkového hodnocení.
+- **Upozornění:** provozovatel bez názvu / adresy (a), IČO se špatným
+  kontrolním součtem (`kzIcoPlatne`, mod 11), rozsah (c), osvědčení (d),
+  druh a důvod mimořádné (e), vypracování / předání před ukončením (f), žádný
+  přístroj (g), **platnost** kalibrace před zahájením (datum kalibrace se
+  nehodnotí), dokumentace jen elektro (h), ochrana, soustava, měření (j:
+  rozvaděč/obvod bez názvu, prázdné řádky, nečitelné, záporné, Riso 0, Zs bez C1
+  přes `__zsLimCervene`/`zsLimC1Pokryto`, zemnič bez zemního odporu; LPS svody
+  bez zemního odporu a třída), závady bez popisu / klasifikace / článku (k),
+  pravidelná bez data předchozí revize (m), příští revize dál než
+  `KZ_LHUTA_MAX_LET` = 5 let (nejdelší lhůta Výpočtu termínu) (n), převzetí (o).
+- **Nečitelné číslo** (`kzCislo`): `>20`, `<0,1`, `≥`, jednotka za číslem, `∞`,
+  pomlčka, „nelze", „OK" se NEhlásí (rozhodnutí 2026-12-03).
+- Pravopis se neřeší (hlídá prohlížeč). Do Novinek nejde.
+
+Test: `testy/test-kontrola-pdf.js` (62 kontrol — každé pravidlo zvlášť z čisté
+zprávy bez nálezů, povolené zápisy, neexistující den z klávesnice, LPS, stroje
+a spotřebiče jen základ, okno a skok skutečnou myší, Opravit, Přesto, tři
+pojistky, stará zpráva v archivu beze změny dat). V `test-mobil.js` stav
+„dialog modal-pdf-options" se skutečnými nálezy.
+
+## Svorky z knihovny výrobců: funkce a počet svorek z CSV (v9.152)
+
+Dva nepovinné sloupce CSV na konci šablony (před `poznamka`, šablona 68 sloupců), jen pro kategorii X:
+- **`funkce_svorky`** = L / N / PE / PEN; **`pocet_svorek`** = celé číslo ≥ 1. Jiný text = chyba řádku.
+- `pocet_svorek > 1` → položka je svorkovnice jako vestavěná (`svorky: true`, `pocet`), s N/PE navíc
+  `prip` (přípojnice — svorkový plán „N · i" / „PE · i", kontrola počtu svorek N/PE). Jedna svorka
+  s N/PE → `p.funkce`, kterou `rozvSvorkaFunkce` čte hned po funkci zvolené u přístroje (před názvem).
+  L = žádný klíč. **PEN = PE** a do poznámky „PEN".
+- `rozvPolozkaNorm` klíče `svorky / prip / pocet / funkce` u kat X drží **jen vyplněné** (dřív je
+  zahazoval, takže i JSON export vlastní svorkovnice ztratil počet) — položky bez nich bajtově stejné.
+- Prázdné sloupce = dnešní chování. Test: `testy/test-svorky-import.js` (20). Do Novinek nejde.
+
+## 🛑 Pomocná pole hledání knihovny (`_h`, `_hc`) se kopírovala do dat rozvaděče (v9.151)
+
+`rozvKnihovnaVse()` si na KAŽDÉ položce knihovny (vestavěné i vlastní) mezipaměť
+otiskne `_h` (vyhledávací text bez háčků) a `_hc` (bez teček a mezer — hledání
+podle objednacího čísla, 2026-11-27). Místa, která při vkládání z knihovny
+dělala `dokKopie(it)` (celou položku knihovny), si tyhle dvě pomocné pole
+vzala s sebou do `x.p`, `d.skrin`, `h.p` i `x.vlozkaP` — do dat rozvaděče,
+kde nepatří (nejsou to vlastnosti přístroje).
+
+- **`rozvKopieZKnihovny(it)`** = `dokKopie(it)` bez klíčů začínajících `_`.
+  Nahrazuje `dokKopie(it)` na všech šesti místech, kde se položka knihovny
+  kopíruje do návrhu: `rozvSkrinKopie` (skříň), `rozvNovyPrvek` (přístroj do
+  řady — přes něj jedou i zakreslení z revize a import DXF), `rozvVlozkaKnihNastavit`
+  (pojistková vložka), `rzhKnihNastavit` a `rzhZKnihovny` (hřeben z knihovny),
+  `tdRaVymenaPouzit` (Vyměnit za…). `id` se dál maže zvlášť, jak už to dělá
+  každé místo dnes.
+- **„Doplnit Pv z knihovny…" a Penc ze skříně/pole nejsou zasažené** — ty
+  odjakživa zapisují jen `p.pv`/`p.pvZdroj` a `skrin.penc`/`skrin.pencZdroj`
+  (skalární pole), ne celou kopii položky.
+- **Staré zprávy se nemění** — přístroj uložený před touhle opravou si `_h`/
+  `_hc` ve svém `x.p` nese dál (žádná migrace), ale **otevření a znovuuložení
+  beze zásahu je bajtově stejné**: `__rz.rady = dokKopie(d.rady)` je čistá
+  kopie bez přepočtu, takže se stará data nepřepisují. Mění se jen VLOŽENÍ
+  NOVÉ položky z knihovny od teď dál.
+
+Test: `testy/test-rozvadec.js` (nově vložený přístroj z knihovny nemá `_h`
+ani `_hc`), `test-rozvadec-pripojnice.js`, `test-rozvadec-svorky.js`,
+`test-zasuvkova-skrin.js`, `test-rozvadec-stara-data.js`. Do Novinek nejde —
+oprava chyby.
 
 ## 🛑 Zaškrtnutá „Ochrana před úrazem el. proudem" se nikdy netiskla (v9.148)
 
