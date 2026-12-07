@@ -635,7 +635,12 @@ const presahy = (p, svg) => p.evaluate(svg => {
       .replace(/<label class="teren-radek rz-zatrh rz-bez-profilu">.*?<\/label>/g, '').replace(/<button type="button" class="rz-odv-btn"[^>]*>[^<]*<\/button>/g, '').replace(/ rz-odv-f"/g, '"')
       // zpracovatel dokumentace (2026-11-16): karta ve hlavičce Dokumentů, platí pro DBO i PSC stejně
       .replace(/<div class="g3 rz-zprac">[\s\S]*?(?=<div class="rz-dok-chybi")/g, '');
+    // větrání skříně (2026-12-07): blok volby větrání, popisek pevných ztrát a klíč „vetrani" ve výsledku — záměrně; hlídá test-otepleni-vetrani.js
+    const bezVet = t => t.replace(/<div class="rot-vet">[\s\S]*?(?=<label class="teren-radek rz-zatrh"><input type="checkbox" data-dk="otepleni\.vodice125")/g, '')
+      .replace(/Pevné ztráty \(UPS, IT zařízení, cívky, elektroměr, …\) W/g, 'Pevné ztráty (cívky, elektroměr, signálky) W').replace(/<span class="dk-nepov">údaj výrobce nebo změřený příkon<\/span>/g, '')
+      .replace(/,"vetrani":"bez"/g, '');
     A.dbo5b.dok = bezD4(A.dbo5b.dok); B.dbo5b.dok = bezD4(B.dbo5b.dok);
+    [A, B].forEach(X => { X.dbo5b.dok = bezVet(X.dbo5b.dok); X.dbo5b.otepl = bezVet(X.dbo5b.otepl); });
     // 2026-11-09: výchozí Inc 0,8 In (oprava čl. 10.10.4.1 e) a tlačítko „Doplnit Pv z knihovny" — záměrně; hlídá test-otepleni-pv.js
     const bezInc = t => t.replace(/<div class="rot-pvk-lista"[^>]*>.*?<\/div>/g, '').replace(/(class="rot-inc"[^>]*?) placeholder="[^"]*"/g, '$1')
       .replace(/(class="rot-inc"[^>]*?) title="[^"]*"/g, '$1').replace(/Prázdné Inc = Ib[^<]*<\/div>/g, '</div>')

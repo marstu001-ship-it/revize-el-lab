@@ -2311,6 +2311,21 @@ ruční přepsání Pv ji smaže). Co v řadě není, okno vypíše „-FA7 B16 
 OEZ LTN není – doplňte ručně" a zůstane bez Pv. Celé doplnění vrátí jedno
 ZPĚT / Ctrl+Z. **Žádné „typické" Pv bez výrobce.**
 
+**Větrání skříně** (2026-12-07, blok „Větrání skříně" u `rozvOteplVypocet`; DBO, ZS, PSC s jedním polem):
+volba `otepleni.vetrani` — **chybí = bez větrání, výpočet i PDF beze změny** (test proti předchozí verzi).
+- **Mřížky** (`mrizky`): výpočet dle čl. 10.10.4.2 jen se zatržením `otepleni.pencVetrani` („Penc udává
+  výrobce pro skříň s těmito větracími otvory"); bez něj stav `nelze` (`nelzeVetrani`, text `ROT_MRIZKY_NELZE`)
+  a stejná pole jako u PSC — **„Oteplení ověřeno" + „Dokument výrobce systému / protokol zkoušky"**
+  (`otepleni.overeno`, `.dokument`), propsání do prohlášení bod 7 přes `pscOteplOvereno`. Příloha do PDF nejde.
+- **Ventilátor** (`ventilator`): typ, **průtok s filtrem m³/h (povinný)**, termostat. **Hlavní výsledek =
+  tepelná bilance** `rotBilance`: V = 3,1 × Q / ΔT, ΔT = dovolené oteplení (tmax − okolí), Q = celkem − Penc_ΔT,
+  **Penc_ΔT = Penc × ΔT / ΔT_Penc (`r.dt`), jen zmenšuje**; bez ΔT k Penc nebo bez Penc se neodečítá nic
+  (na stranu bezpečnosti, vzorec to řekne). Výsledek podle Penc jen šedá informace `rotPencInfo` („Uzavřená skříň
+  bez větrání: …"), i v PDF. Vždy poznámka `ROT_BILANCE_POZN` (není metoda ověření dle čl. 10.10). Bez průtoku
+  nebo ΔT neúplné. Prohlášení na výpočet dle 10.10.4.2 neodkazuje (`rozvOteplOdkaz` bez bilance).
+- Klíče se ukládají jen vyplněné a jen pro zvolený režim (`rozvOteplCistNavic`). Popisek pevných ztrát:
+  „UPS, IT zařízení… — údaj výrobce nebo změřený příkon". Test: `testy/test-otepleni-vetrani.js` (30).
+
 **Penc skříně z knihovny** (2026-11-09, týž dialog): řádek **„Skříň – Penc"**
 (u PSC „Pole – Penc") jen když skříň / první pole nemá Penc a technik ho
 nezadal ručně (`rozvPencPotreba`) a knihovna má skříně (u PSC pole) s Penc.
