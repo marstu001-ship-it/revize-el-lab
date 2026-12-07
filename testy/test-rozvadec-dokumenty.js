@@ -68,10 +68,10 @@ async function priprava(p) {
     const g = document.querySelector('#rz-pan-dok .rz-dok-generuj'), hl = document.querySelector('#rz-pan-dok').getBoundingClientRect();
     return { navrh: !document.getElementById('rz-pan-navrh').hidden, dok: !document.getElementById('rz-pan-dok').hidden,
       akce: g && g.textContent, nahore: g && g.getBoundingClientRect().top - hl.top < 120, plne: g && getComputedStyle(g).backgroundColor,
-      vyber: Array.from(document.querySelectorAll('.rz-dok-vyber input')).map(i => (i.checked ? '☑' : '☐') + i.parentNode.textContent.trim()).join('|'),
+      vyber: Array.from(document.querySelectorAll('.rz-dok-vyber input')).filter(i => !i.closest('[hidden]')).map(i => (i.checked ? '☑' : '☐') + i.parentNode.textContent.trim()).join('|'),
       stitek: (document.querySelector('[data-action="tdRStitek"]') || {}).textContent,
       popisky: (document.querySelector('[data-action="tdRPopisky"]') || {}).textContent,
-      oddily: Array.from(document.querySelectorAll('.rz-dok-oddil')).map(d => d.querySelector('summary').textContent + (d.open ? '+' : '-')).join('|'),
+      oddily: Array.from(document.querySelectorAll('.rz-dok-oddil')).filter(d => !d.hidden).map(d => d.querySelector('summary').textContent + (d.open ? '+' : '-')).join('|'),
       aktivni: rozvEditorAktivni() };
   });
   check('záložka Dokumenty: jedna hlavní akce „📄 Vygenerovat dokumentaci (PDF)" nahoře, plné tlačítko', z1.dok && !z1.navrh && z1.akce === '📄 Vygenerovat dokumentaci (PDF)' &&

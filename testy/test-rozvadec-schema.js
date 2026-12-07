@@ -251,7 +251,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
   // ── 8. schéma v souhrnném PDF (Dokumenty) ─────────────────────────────
   await p.evaluate(() => TD_AKCE.tdPdfZpet()); await w(300);
   await p.evaluate(() => rozvZalozkaNastavit('dok')); await w(300);
-  const vyb = await p.evaluate(() => Array.from(document.querySelectorAll('.rz-dok-vyber input')).map(i => (i.checked ? '☑' : '☐') + i.parentNode.textContent.trim()).join('|'));
+  const vyb = await p.evaluate(() => Array.from(document.querySelectorAll('.rz-dok-vyber input')).filter(i => !i.closest('[hidden]')).map(i => (i.checked ? '☑' : '☐') + i.parentNode.textContent.trim()).join('|'));
   // rozvaděč má Pi → přibylo „výpočet soudobého příkonu" (soudobost, 2026-10-29)
   check('Dokumenty: zaškrtávátko „schéma zapojení" (výchozí zapnuté) za čelním pohledem', vyb === '☑čelní pohled a seznam přístrojů|☑schéma zapojení|☑výpočet soudobého příkonu|☑technické údaje|☑prohlášení o shodě|☑protokol o kusovém ověření|☐ověření oteplení (příloha)|☐návod k obsluze|☐popisky pod přístroje', vyb);
   await p.evaluate(async () => { await TD_AKCE.tdRDokPdf(); }); await w(600);

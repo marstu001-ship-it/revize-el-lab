@@ -2091,6 +2091,15 @@ html.dark .rot-tab tr.rot-chybi td{background:#3a2c14}
 html.dark .rot-ok{background:#16351f;color:#9fe0b3}html.dark .rot-chyba{background:#3b1714;color:#f4a49a}html.dark .rot-neuplne{background:#3a2c14;color:#f0c27a}
 .rot-souc{font-size:.86rem}
 .rot-bil{margin-top:.4rem}.rot-bil-pozn{font-size:.8rem;font-style:italic;margin:.25rem 0 .3rem;padding:.3rem .5rem;border-left:3px solid #b07a00;background:rgba(176,122,0,.08)}
+.rot-pomucka{margin:.35rem 0;padding:.35rem .55rem;border-left:3px solid var(--border);color:var(--muted,#777);font-size:.82rem;background:var(--bg)}.rot-pom-t{font-weight:600}.rot-pom-pozn{font-style:italic;margin-top:.2rem}
+.otz-tab input[type=text]{width:100%;min-width:3.4rem}.otz-tab select{font:inherit;padding:.15rem}.otz-mez{white-space:nowrap}.otz-mez input{width:4rem!important;min-width:0!important;margin-right:.2rem}
+.otz-pr{display:flex;gap:.4rem;align-items:center;margin:.2rem 0}.otz-pr input{flex:1;min-width:0;padding:.25rem .35rem;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--surface);color:var(--text)}
+.otz-okoli{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.2rem 0 .4rem}.otz-ok-b{display:inline-flex;gap:.2rem;align-items:center}.otz-ok{width:4.5rem;padding:.25rem .35rem;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--surface);color:var(--text)}
+.otz-prumer{margin-left:.6rem}.otz-ok-a{color:#0f7b3a;font-weight:700}.otz-ok-n{color:#b5291c;font-weight:700}.otz-rozv{padding:.35rem 0;font-size:.9rem}.otz-lista{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.3rem 0}
+.otz-nabidka{margin:.4rem 0;padding:.4rem .6rem;border-left:3px solid var(--accent2);background:rgba(43,87,154,.08);font-size:.88rem}
+.rot-pom-pdf{font-size:8pt;color:#555;font-style:italic;margin:1mm 0 2mm}.otz-ups-pdf{margin:3mm 0;padding:2mm 3mm;border:.4mm solid #000;background:#fff3b0;font-size:9pt}
+.otz-ups-st{width:100%;height:100%;box-sizing:border-box;border:1.2mm solid #000;background:#ffd400;display:flex;align-items:center;gap:3mm;padding:2.5mm;font-family:'DM Sans',Arial,sans-serif;color:#000}
+.otz-ups-troj{width:22mm;height:20mm;flex:0 0 auto}.otz-ups-1{font-size:8mm;font-weight:800;line-height:1}.otz-ups-2{font-size:4.2mm;font-weight:700;line-height:1.15;margin-top:1mm}.otz-ups-3{font-size:2.8mm;margin-top:1.5mm}
 .rot-vet{margin:.4rem 0}.rot-penc-info{font-size:.84rem;color:var(--muted,#777);margin:.2rem 0}
 html.dark .rf-nahled tr.rf-zmena td{background:#3a3214}
 /* Schéma zapojení (etapa 3) — písmo výkresu z vektor/ (i offline, sw.js) */
@@ -42294,7 +42303,7 @@ function rozvIpText(e) { return [e.ipz, e.ipo].filter(Boolean).join(' / '); }
 function rozvRokMes(ym, oddel) { var m = /^(\d{4})-(\d{2})/.exec(ym || ''); return m ? (oddel === '/' ? m[1] + '/' + m[2] : +m[2] + '/' + m[1]) : (ym || ''); }
 function rozvVyber(d) {
   var v = d.dokVyber || {};
-  return { cp: v.cp !== false, schema: v.schema !== false, overeni: v.overeni !== false && pscJe(d), tech: v.tech !== false, prohl: v.prohl !== false, ko: v.ko !== false, popisky: v.popisky === true, navod: v.navod === true, pohled3d: v.pohled3d === true && !ROZV_3D_SKRYTO, soudobost: v.soudobost !== false && rozvSoudMa(d), pouceni: v.pouceni === true && zsJe(d),
+  return { cp: v.cp !== false, schema: v.schema !== false, overeni: v.overeni !== false && pscJe(d), tech: v.tech !== false, prohl: v.prohl !== false, ko: v.ko !== false, popisky: v.popisky === true, navod: v.navod === true, pohled3d: v.pohled3d === true && !ROZV_3D_SKRYTO, soudobost: v.soudobost !== false && rozvSoudMa(d), pouceni: v.pouceni === true && zsJe(d), otZk: v.otZk === true,
            otepleni: v.otepleni === '' ? null : v.otepleni };
 }
 
@@ -42457,13 +42466,15 @@ function rozvDokHtml(d) {
     '<div class="rz-dok-vyber"><span class="rz-dok-vyber-t">Do PDF patří:</span>' +
       zatrh('cp', 'čelní pohled a seznam přístrojů') + zatrh('schema', 'schéma zapojení') + (zsJe(d) || ROZV_3D_SKRYTO ? '' : zatrh('pohled3d', 'pohled 3D (ilustrační)')) + (rozvSoudMa(d) ? zatrh('soudobost', 'výpočet soudobého příkonu') : '') + zatrh('tech', 'technické údaje') + (psc ? zatrh('overeni', 'ověření návrhu') : '') +
       zatrh('prohl', 'prohlášení o shodě') +
-      zatrh('ko', 'protokol o kusovém ověření') + rozvOteplZatrh(d) + zatrh('navod', 'návod k obsluze') + (psc ? '' : zatrh('popisky', 'popisky pod přístroje')) + (zsJe(d) ? zatrh('pouceni', 'předání a poučení obsluhy') + zatrh('vrtani', 'vrtací plán čela') : '') + '</div>' +
+      zatrh('ko', 'protokol o kusovém ověření') + rozvOteplZatrh(d) + '<span class="otz-nabizet"' + (otzNabidnout(d) ? '' : ' hidden') + '>' + zatrh('otZk', 'protokol oteplovací zkoušky') + '</span>' + zatrh('navod', 'návod k obsluze') + (psc ? '' : zatrh('popisky', 'popisky pod přístroje')) + (zsJe(d) ? zatrh('pouceni', 'předání a poučení obsluhy') + zatrh('vrtani', 'vrtací plán čela') : '') + '</div>' +
     (zsJe(d) ? '<div class="g3 zs-norma">' + rzVolba(d, {}, 'norma', 'Norma zásuvkové skříně', ZS_NORMY, { span: 'span3' }) + '</div><div class="dk-pozn">' + ZS_NORMA_POZN + '</div>' +
       '<div class="g3 zs-vrt">' + rzVolba(d, {}, 'vrtani.meritko', 'Vrtací plán – měřítko', [['', 'automaticky (podle listu)'], ['1', '1:1'], ['2', '1:2'], ['2.5', '1:2,5'], ['5', '1:5']]) +
         rzVolba(d, {}, 'vrtani.koty', 'Vrtací plán – kóty', [['', 'řetězově'], ['zaklad', 'od základny']]) +
         rzVolba(d, {}, 'vrtani.sablona', 'Šablona k vrtání', [['', 'ne'], ['1', 'Šablona 1:1 (víc listů A4)']]) + '</div>' : '') +
     '<div class="rz-dok-stitek-r"><button class="rz-dok-tisk2 rz-dok-stitek-btn" data-action="tdRStitek" title="Štítek se tiskne zvlášť, ve skutečné velikosti">🏷 Tisk štítku</button>' +
       '<button class="rz-dok-tisk2 rz-dok-navod-btn" data-action="tdRNavod" title="Návod k obsluze a údržbě se předává odběrateli zvlášť (A4 na výšku)">📘 Tisk návodu</button>' +
+      '<button class="rz-dok-tisk2 otz-tisk-btn otz-nabizet" data-action="tdROtzTisk" title="Protokol oteplovací zkoušky (A4 na výšku)"' + (otzNabidnout(d) ? '' : ' hidden') + '>🌡 Tisk protokolu zkoušky</button>' +
+      '<button class="rz-dok-tisk2 otz-ups-btn otz-ups-nab" data-action="tdROtzUpsStitek" title="Výstražný štítek pro rozvaděč napájený i ze záložního zdroje, ve skutečné velikosti"' + (otzUps(d) ? '' : ' hidden') + '>⚠ Tisk štítku UPS</button>' +
       (zsJe(d) ? '<button class="rz-dok-tisk2 zs-pouceni-btn" data-action="tdZsPouceni" title="Předání skříně a poučení obsluhy podle NV 194/2022 Sb., § 4 (A4 na výšku)">🤝 Tisk předání a poučení</button>' +
         '<button class="rz-dok-tisk2 zs-stitky-btn" data-action="tdZsStitky" title="Štítky „-XZ2 · 230 V 32 A · -FA2“ ve skutečné velikosti s ořezovými značkami">🏷 Tisk štítků na čelo</button>' : '') +
       (psc ? '<span class="dk-nepov">štítek se tiskne zvlášť, ve skutečné velikosti</span></div>'
@@ -42499,6 +42510,8 @@ function rozvDokHtml(d) {
       rzVolba(d, {}, 'stitek.styl', 'Rozvržení štítku', [['tabulka', 'tabulka s popsanými políčky'], ['jednoduche', 'jednoduché (řádky textu)']]) +
     '</div>' +
     rozvLogoHtml(st) +
+    '<div class="g3">' + rzVolba(d, {}, 'zalozniZdroj', 'Napájeno i ze záložního zdroje (UPS)', OTZ_UPS_VOLBY, { span: 'span2' }) + '</div>' +
+    '<div class="dk-pozn otz-ups-nab"' + (otzUps(d) ? '' : ' hidden') + '>Rozvaděč je napájen i ze záložního zdroje — nahoře je „⚠ Tisk štítku UPS" (výstražný štítek „' + esc(OTZ_UPS_STITEK) + '") a do technických údajů v PDF jde poznámka o odpojení přívodu i UPS.</div>' +
     rzZatrh('stitek.rozsirena', psc ? 'rozšířená část: druh sítě, Icw / Icc, Ipk, IP, forma oddělení, třída ochrany, hmotnost' : 'rozšířená část: druh sítě, Icc, IP, třída ochrany', st.rozsirena !== false) +
     '<div class="dk-pozn">Povinné údaje štítku podle čl. 6.1 ČSN EN IEC 61439-1 ed. 3 (výrobce, typ, datum výroby, InA, Un, fn, označení normy) jsou na štítku vždy; rozšířená část je nepovinná.</div>' +
     rzZatrh('stitek.tridaII', 'tisknout značku třídy II (dvojitý čtverec) — kryt rozváděče třídy II ji musí mít viditelnou zvenku (čl. 8.4.4 a)', rozvTridaIIZnak(st, e),
@@ -42534,6 +42547,7 @@ function rozvDokHtml(d) {
   // Oteplení (etapa 4)
   h += rzOddil('svorky', '🔌 Svorky — svorkový plán', rzsOddilHtml(d));
   h += rzOddil('otepleni', '🌡 Oteplení — ověření výpočtem (čl. 10.10.4.2)', rozvOteplHtml(d));
+  h += rzOddil('otzk', '🌡 Protokol oteplovací zkoušky', otzOddilHtml(d)).replace('<details ', '<details' + (otzNabidnout(d) ? '' : ' hidden') + ' ').replace('class="dok-sprava rz-dok-oddil"', 'class="dok-sprava rz-dok-oddil otz-nabizet"');
   if (psc) h += rzOddil('overeni', '🧪 Ověření návrhu (systém výrobce)', pscOvereniHtml(d, odv));
   // Prohlášení
   h += rzOddil('prohl', '📜 Prohlášení o shodě',
@@ -43503,7 +43517,11 @@ var ROT_PRIRAZKY = [['50', '50 % (odhad BEAMA)'], ['30', '30 % (Schneider – je
 var ROT_VETRANI = [['bez', 'bez větrání'], ['mrizky', 'přirozené – větrací mřížky'], ['ventilator', 'nucené – ventilátor']];
 var ROT_BILANCE_POZN = 'Inženýrská tepelná bilance podle katalogů výrobců (nadmořská výška do 100 m), není metodou ověření dle ČSN EN 61439-1 čl. 10.10. Oteplení ověřte zkouškou, odvozením nebo IEC TR 60890.';
 var ROT_MRIZKY_NELZE = 'Penc uzavřené skříně pro skříň s otvory neplatí – ověřte podle IEC TR 60890 (čl. 10.10.4.3), zkouškou nebo odvozením.';
-var ROT_OVERENO_BILANCE = ['bilance', 'posouzeno tepelnou bilancí (není metoda ověření dle čl. 10.10)'];   // jen u ventilátoru
+// Nucené větrání (2026-12-07, druhé kolo): výpočet dle normy nejde, oteplení se ověřuje zkouškou nebo odvozením.
+// Tepelná bilance zůstává jen jako šedá pomůcka pro výběr ventilátoru (bez verdiktu). Starší uložená volba
+// „bilance" se nabízí, jen dokud v ní rozvaděč je (data se otevřením nemění), do prohlášení nejde.
+var ROT_VENT_NELZE = 'S nuceným větráním nelze oteplení ověřit výpočtem – ověřte oteplovací zkouškou (čl. 10.10.2), případně odvozením od výrobce systému (čl. 10.10.3).';
+var ROT_OVERENO_BILANCE = ['bilance', 'posouzeno tepelnou bilancí – zrušená volba, není ověření (vyberte zkouškou nebo odvozením)'];
 var ROT_OVERENO = [['', '— vyberte —'], ['zkouska', 'zkouškou'], ['odvozeni', 'odvozením od ověřeného referenčního návrhu výrobce systému']];   // PSC nad 630 A / víc polí
 var ROT_ZDROJ_PRIRAZKY = { '50': 'odhad BEAMA', '30': 'Schneider – jen spoje', '@': 'zadal technik' };
 function rotOdvozeneDt(sk) {
@@ -43655,12 +43673,9 @@ function rozvOteplVypocet(d) {
     r.pencVetrani = o.pencVetrani === true;
     if (!r.pencVetrani) { r.stav = 'nelze'; r.nelzeVetrani = true; return r; }
   }
-  if (r.vetrani === 'ventilator') {   // hlavní výsledek = tepelná bilance; Penc jen jako informace
-    r.bilance = rotBilance(r, o);
-    var chybiV = chybi.filter(function (t) { return t.indexOf('Penc') === -1 && t.indexOf('maximální provozní teplota') === -1; });
-    if (r.penc !== '') { r.rezerva = r.penc - r.celkem; r.rezervaPct = r.penc > 0 ? r.rezerva / r.penc * 100 : 0; r.stavPenc = r.celkem <= r.penc + 1e-9 ? 'vyhovuje' : 'nevyhovuje'; }
-    r.chybi = chybiV.concat(r.bilance.chybi);
-    r.stav = r.chybi.length ? 'neuplne' : r.bilance.stav;
+  if (r.vetrani === 'ventilator') {   // výpočet dle normy nejde; bilance jen jako pomůcka pro výběr ventilátoru
+    r.stav = 'nelze'; r.nelzeVetrani = true; r.nelzeVentilator = true;
+    r.pomucka = rotBilance(r, o);
     return r;
   }
   if (chybi.length) { r.stav = 'neuplne'; return r; }
@@ -43694,26 +43709,19 @@ function rotBilanceVzorec(r, b) {
   return 'Q = ' + rotW(r.celkem) + pen + ' = ' + rotW(b.Q) +
     (b.dT !== '' ? '; V = 3,1 × ' + rozvCisloText(Math.round(b.Q * 10) / 10) + ' / ' + rozvCisloText(Math.round(b.dT * 10) / 10) + ' K = ' + rotM3(b.potreba) : '');
 }
-function rotBilanceVysledek(b) {
-  return b.stav === 'neuplne' ? 'průtok – neúplné, chybí: ' + b.chybi.join(', ')
-    : 'průtok ' + (b.stav === 'vyhovuje' ? 'vyhovuje' : 'nevyhovuje') + ' (potřeba ' + rotM3(b.potreba) + ', ventilátor ' + rotM3(b.prutok) + ')';
+// Pomůcka pro výběr ventilátoru — jen čísla, žádný verdikt (vyhovuje / nevyhovuje).
+function rotPomuckaText(v) {
+  var b = v && v.pomucka; if (!b) return '';
+  if (b.dT === '') return 'Potřebný průtok nejde spočítat – ' + b.chybi.filter(function (t) { return /ΔT/.test(t); }).join(', ') + '.';
+  return 'Potřebný průtok ≈ ' + rotM3(b.potreba) + (b.prutok !== '' ? ', zvolený ventilátor s filtrem ' + rotM3(b.prutok) : '') + '.';
 }
-// Výsledek podle Penc u ventilátoru — jen šedá informace, ne verdikt.
-function rotPencInfo(v) {
-  if (!v.stavPenc) return '';
-  return 'Uzavřená skříň bez větrání: ' + (v.stavPenc === 'vyhovuje' ? 'vyhovuje – větrání není pro oteplení nutné'
-    : 'nevyhovuje (překročeno o ' + rotW(-v.rezerva) + ') – větrání je nutné');
-}
-function rotBilanceHtml(v) {
-  var b = v.bilance; if (!b) return '';
-  var tr = v.stav === 'vyhovuje' ? 'rot-ok' : v.stav === 'nevyhovuje' ? 'rot-chyba' : 'rot-neuplne';
-  var hl = v.stav === 'neuplne' ? '⚠ Neúplné – chybí: ' + v.chybi.join(', ') + '. Výsledek se nevydá.' : (v.stav === 'vyhovuje' ? '✓ ' : '✗ ') + 'Nucené větrání: ' + rotBilanceVysledek(b);
-  var pi = rotPencInfo(v);
-  return '<div class="rot-bil"><div class="rot-vys ' + tr + '">' + esc(hl) + '</div>' +
-    '<div class="rot-souc">' + esc(rotBilanceVzorec(v, b)) + '</div>' +
-    '<div class="rot-souc">Σ Pv přístrojů ' + rotW(v.sumPv) + ' + přirážka ' + rozvCisloText(v.prir) + ' % ' + rotW(v.prirW) + ' + pevné ztráty ' + rotW(v.pevne) + ' = <b>' + rotW(v.celkem) + '</b></div>' +
-    (pi ? '<div class="rot-penc-info">' + esc(pi) + '</div>' : '') +
-    '<div class="rot-bil-pozn">' + esc(ROT_BILANCE_POZN) + '</div></div>';
+function rotPomuckaHtml(v) {
+  var b = v.pomucka; if (!b) return '';
+  return '<div class="rot-pomucka"><div class="rot-pom-t">Pomůcka pro výběr ventilátoru (není ověření)</div>' +
+    '<div>' + esc(rotPomuckaText(v)) + '</div>' +
+    '<div>' + esc(rotBilanceVzorec(v, b)) + '</div>' +
+    '<div>Σ Pv přístrojů ' + rotW(v.sumPv) + ' + přirážka ' + rozvCisloText(v.prir) + ' % ' + rotW(v.prirW) + ' + pevné ztráty ' + rotW(v.pevne) + ' = ' + rotW(v.celkem) + '</div>' +
+    '<div class="rot-pom-pozn">' + esc(ROT_BILANCE_POZN) + '</div></div>';
 }
 function rotIncPh(q) {   // náznak v poli Inc: „0,8 In = 12,8", Ib, nebo součet za chráničem
   if (q.odv === '' || q.odv == null) return '';
@@ -43727,8 +43735,8 @@ function rotPvIncText(q) {
 }
 function rotA(n) { return n === '' || n == null ? '' : rozvCisloText(Math.round(n * 100) / 100) + ' A'; }
 function rozvOteplVysledekHtml(v) {
+  if (v.nelzeVentilator) return '<div class="rot-vys rot-nelze">' + esc(ROT_VENT_NELZE) + ' Uveďte níž, čím bylo oteplení ověřeno.</div>' + rotPomuckaHtml(v);
   if (v.nelzeVetrani) return '<div class="rot-vys rot-nelze">Větrací mřížky: ' + esc(ROT_MRIZKY_NELZE) + ' Uveďte níž, čím bylo oteplení ověřeno.</div>';
-  if (v.bilance) return rotBilanceHtml(v);
   return rozvOteplVysledekHtml0(v);
 }
 function rozvOteplVysledekHtml0(v) {
@@ -43750,7 +43758,7 @@ function rotDovoleneText(v) {
 }
 function rozvOteplHtml(d) {
   var v = rozvOteplVypocet(d), o = d.otepleni || {}, sk = d.skrin || {}, psc = pscJe(d);
-  if (v.stav === 'nelze' && psc) return rozvOteplVysledekHtml(v) + '<div class="g3">' +
+  if (v.stav === 'nelze' && psc && !v.nelzeVetrani) return rozvOteplVysledekHtml(v) + '<div class="g3">' +
     rzVolba(d, {}, 'otepleni.overeno', 'Oteplení ověřeno', ROT_OVERENO, { span: 'span2' }) +
     dkPole('otepleni.dokument', 'Dokument výrobce systému / protokol zkoušky', o.dokument || '', { span: 'span3', ph: 'název, číslo, datum' }) + '</div>';
   if (v.stav === 'nelze' && !v.nelzeVetrani) return rozvOteplVysledekHtml(v);
@@ -43812,11 +43820,10 @@ function rotVetraniHtml(d, o) {
       dkPole('otepleni.ventilator', 'Ventilátor (typ)', o.ventilator || '', { ph: 'výrobce a typ s filtrem' }) +
       dkPole('otepleni.prutok', 'Průtok ventilátoru s filtrem (m³/h)', o.prutok || '', { attr: ' inputmode="decimal"', ph: 'údaj výrobce', za: '<span class="dk-nepov">údaj výrobce pro ventilátor s filtrem</span>' }) +
       dkPole('otepleni.termostat', 'Termostat (typ a nastavení °C)', o.termostat || '', { nepov: true, ph: 'např. termostat …, sepnutí 35 °C' }) +
-    '</div><div class="dk-pozn">Potřebný průtok V = 3,1 × Q / ΔT (m³/h); Q = celkové ztráty − Penc skříně (bez Penc celé ztráty), ΔT = dovolené oteplení vzduchu v krytu výš.</div></div>' +
-    // čím bylo oteplení ověřeno — mřížky bez Penc výrobce a ventilátor (jako u PSC); volba „bilance" jen u ventilátoru
+    '</div><div class="dk-pozn">Pomůcka pro výběr ventilátoru (není ověření): V = 3,1 × Q / ΔT (m³/h); Q = celkové ztráty − Penc skříně (bez Penc celé ztráty), ΔT = dovolené oteplení vzduchu v krytu výš.</div></div>' +
+    // čím bylo oteplení ověřeno — mřížky bez Penc výrobce a ventilátor (jako u PSC); starší „bilance" jen když ji rozvaděč má
     '<div class="g3 rot-vet-ov"' + (rotOvereniVidet(o) ? '' : ' hidden') + '>' +
-      rzVolba(d, {}, 'otepleni.overeno', 'Oteplení ověřeno', ROT_OVERENO.concat([ROT_OVERENO_BILANCE]), { span: 'span2' })
-        .replace('<option value="bilance"', '<option value="bilance"' + (vt === 'ventilator' ? '' : ' hidden')) +
+      rzVolba(d, {}, 'otepleni.overeno', 'Oteplení ověřeno', ROT_OVERENO.concat(o.overeno === 'bilance' ? [ROT_OVERENO_BILANCE] : []), { span: 'span2' }) +
       dkPole('otepleni.dokument', 'Dokument výrobce systému / protokol zkoušky', o.dokument || '', { span: 'span3', ph: 'název, číslo, datum' }) + '</div></div>';
 }
 function rotOvereniVidet(o) { return (o.vetrani === 'mrizky' && o.pencVetrani !== true) || o.vetrani === 'ventilator'; }
@@ -43840,9 +43847,7 @@ function rozvOteplObnovit() {
   var rv = f.querySelector('.rot-rdf-vl'); if (rv) rv.hidden = (d.otepleni || {}).rdfRezim !== 'vyrobce';
   var vt = (d.otepleni || {}).vetrani, vm = f.querySelector('.rot-vet-mr'), vn = f.querySelector('.rot-vet-vn');
   if (vm) vm.hidden = vt !== 'mrizky'; if (vn) vn.hidden = vt !== 'ventilator';
-  var vo = f.querySelector('.rot-vet-ov'); if (vo) { vo.hidden = !rotOvereniVidet(d.otepleni || {});
-    var ob = vo.querySelector('option[value="bilance"]'); if (ob) ob.hidden = vt !== 'ventilator';
-    var os = vo.querySelector('select'); if (os && os.value === 'bilance' && vt !== 'ventilator') os.value = ''; }
+  var vo = f.querySelector('.rot-vet-ov'); if (vo) vo.hidden = !rotOvereniVidet(d.otepleni || {});
   var zv = f.querySelector('[data-dk="dokVyber.otepleni"]');   // výchozí = přiložit jen při „vyhovuje" (odvozené, neukládá se)
   if (zv) { var auto = v.stav === 'vyhovuje', bylo = zv.getAttribute('data-odv') === 'true';
     if (zv.checked === bylo) zv.checked = auto;   // technik volbu neměnil → jde s výsledkem
@@ -44084,7 +44089,7 @@ function rozvOteplPriloha(d, v) {
   return v.stav !== 'nelze' && (vb === true || ((vb == null || vb === '') && v.stav === 'vyhovuje'));
 }
 // Odkaz na přílohu (prohlášení bod 7, protokol) jen když vyhovuje A stránka opravdu jde do PDF.
-function rozvOteplOdkaz(d) { var v = rozvOteplVypocet(d); return v.stav === 'vyhovuje' && !v.bilance && rozvOteplPriloha(d, v); }   // bilance ventilátoru není ověření dle 10.10
+function rozvOteplOdkaz(d) { var v = rozvOteplVypocet(d); return v.stav === 'vyhovuje' && rozvOteplPriloha(d, v); }
 function rozvPdfOtepleni(d, e) {
   var v = rozvOteplVypocet(d);
   var B = [{ strana: 'vyska', zahlavi: rozvPdfZahlavi(e), html: '<div class="rz-ps-titul">OVĚŘENÍ OTEPLENÍ VÝPOČTEM</div>' +
@@ -44096,7 +44101,7 @@ function rozvPdfOtepleni(d, e) {
       return '<tr><td>' + esc((q.x.ozn ? q.x.ozn + ' ' : '') + rozvNazev(q.x.p)) + '</td><td class="c">' + esc(rotA(q.In)) + '</td><td class="c">' + esc(rotA(q.eff)) +
         '</td><td class="c">' + esc(q.konst || q.pvCelkem ? '' : rotW(q.pv)) + '</td><td class="c">' + (q.konst || q.pvCelkem ? 'celkem' : q.polu) + '</td><td class="c">' + esc(rotW(q.pvIn)) + '</td><td class="c">' + esc(q.chybi ? '—' : rotPvIncText(q)) + '</td></tr>';
     }).join('') + '</table>' });
-  var vys = v.bilance ? '' : v.stav === 'vyhovuje' ? 'VYHOVUJE — ΣPv ' + rotW(v.celkem) + ' ≤ Penc ' + rotW(v.penc) + ', rezerva ' + rotW(v.rezerva) + ' (' + rozvCisloText(Math.round(v.rezervaPct * 10) / 10) + ' %).'
+  var vys = v.stav === 'vyhovuje' ? 'VYHOVUJE — ΣPv ' + rotW(v.celkem) + ' ≤ Penc ' + rotW(v.penc) + ', rezerva ' + rotW(v.rezerva) + ' (' + rozvCisloText(Math.round(v.rezervaPct * 10) / 10) + ' %).'
     : v.stav === 'nevyhovuje' ? 'NEVYHOVUJE — ΣPv ' + rotW(v.celkem) + ' > Penc ' + rotW(v.penc) + ' (překročeno o ' + rotW(-v.rezerva) + ').'
     : 'NEÚPLNÉ — chybí: ' + v.chybi.join(', ') + '. Výsledek se nevydává.';
   B.push({ html: '<table class="dok-pdf-tab rot-pdf-souc">' +
@@ -44105,17 +44110,10 @@ function rozvPdfOtepleni(d, e) {
     '<tr><td class="l">Pevné ztráty</td><td>' + esc(rotW(v.pevne)) + '</td></tr>' +
     '<tr><td class="l"><b>Celkový ztrátový výkon ΣPv</b></td><td><b>' + esc(rotW(v.celkem)) + '</b></td></tr>' +
     '<tr><td class="l">Vyzářitelný ztrátový výkon skříně Penc</td><td>' + esc(rotW(v.penc)) + (v.pencZdroj ? ' (' + esc(v.pencZdroj) + ')' : '') + '</td></tr>' +
-    (v.bilance ? (rotPencInfo(v) ? '<tr><td class="l">Uzavřená skříň bez větrání (informace)</td><td>' + esc(rotPencInfo(v).replace(/^Uzavřená skříň bez větrání: /, '')) + '</td></tr>' : '')
-      : '<tr><td class="l"><b>Výsledek</b></td><td><b>' + esc(vys) + '</b></td></tr>') + '</table>' });
+    '<tr><td class="l"><b>Výsledek</b></td><td><b>' + esc(vys) + '</b></td></tr></table>' });
   if (v.vetrani !== 'bez') {   // větrání skříně — bez větrání PDF beze změny
     var vr = '<tr><td class="l">Způsob větrání</td><td>' + esc(v.vetrani === 'mrizky' ? 'přirozené – větrací mřížky; Penc udává výrobce pro skříň s těmito větracími otvory' : 'nucené – ventilátor') + '</td></tr>';
-    if (v.bilance) { var b = v.bilance;
-      vr += '<tr><td class="l">Ventilátor</td><td>' + esc([b.ventilator || '—', b.prutok !== '' ? 'průtok s filtrem ' + rotM3(b.prutok) : ''].filter(Boolean).join(', ')) + '</td></tr>' +
-        '<tr><td class="l">Termostat</td><td>' + esc(b.termostat || '—') + '</td></tr>' +
-        '<tr><td class="l">Tepelná bilance</td><td>' + esc(rotBilanceVzorec(v, b)) + '</td></tr>' +
-        '<tr><td class="l"><b>Výsledek</b></td><td><b>' + esc(v.stav === 'neuplne' ? 'NEÚPLNÉ — chybí: ' + v.chybi.join(', ') + '. Výsledek se nevydává.' : 'Nucené větrání: ' + rotBilanceVysledek(b)) + '</b></td></tr>'; }
-    B.push({ html: '<div class="dok-pdf-h2">Větrání skříně</div><table class="dok-pdf-tab rot-pdf-souc">' + vr + '</table>' +
-      (v.bilance ? '<div class="rot-bil-pozn">' + esc(ROT_BILANCE_POZN) + '</div>' : '') });
+    B.push({ html: '<div class="dok-pdf-h2">Větrání skříně</div><table class="dok-pdf-tab rot-pdf-souc">' + vr + '</table>' });
   }
   var pred = ['Pv při Inc = Pv při In × (Inc / In)²; Pv při In = údaj výrobce přístroje na pól × počet pólů.',
     'Zatěžovací proud Inc: zadaný technikem, jinak provozní proud Ib, jinak 0,8 × In (čl. 10.10.4.1 e); u chráničů a hlavního vypínače součet proudů vývodů za nimi.',
@@ -51357,9 +51355,7 @@ TD_AKCE.tdROvPridat = function () {
 TD_AKCE.tdROvOdebrat = function (el) { var r = el.closest('.rz-ov-volny'); if (r) { r.remove(); dokZmena(); } };
 function pscOteplOvereno(d) {
   var o = d.otepleni || {}, v = rozvOteplVypocet(d);
-  if (v.bilance && o.overeno) return o.overeno === 'bilance' ? 'oteplení posouzeno tepelnou bilancí s nuceným větráním (není metoda ověření dle čl. 10.10)' + (o.dokument ? ' (' + o.dokument + ')' : '')
-    : 'oteplení ověřeno ' + (o.overeno === 'zkouska' ? 'zkouškou' : 'odvozením od ověřeného referenčního návrhu výrobce systému') + (o.dokument ? ' (' + o.dokument + ')' : '');
-  if (v.stav !== 'nelze' || !o.overeno) return '';
+  if (v.stav !== 'nelze' || !o.overeno || o.overeno === 'bilance') return '';   // bilance není ověření
   return 'oteplení ověřeno ' + (o.overeno === 'zkouska' ? 'zkouškou' : 'odvozením od ověřeného referenčního návrhu výrobce systému') + (o.dokument ? ' (' + o.dokument + ')' : '');
 }
 function pscPredmet(d, e) {
@@ -53098,6 +53094,393 @@ rzsKontrola = function () {
   var por = { chyba: 0, upoz: 1, tip: 2 };
   return L.map(function (n, i) { n.__i = i; return n; }).sort(function (a, b) { return por[a.u] - por[b.u] || a.__i - b.__i; });
 };
+
+// ═══ ROZVADĚČ — PROTOKOL OTEPLOVACÍ ZKOUŠKY (2026-12-07) ═══
+// Kde výpočet dle čl. 10.10.4.2 nejde (nucené větrání, mřížky bez Penc, PSC s víc poli / nad 630 A)
+// nebo technik zvolí „ověřeno zkouškou", nabídne se protokol oteplovací zkoušky (čl. 10.10.2).
+// Meze zadává technik (číslo + zdroj meze), program jen počítá oteplení, průměr okolí, přepočet
+// na nejvyšší okolní teplotu a ✓/✗. Data d.otZk (vše volitelné, ukládá se jen vyplněné):
+// { cislo, datum, misto, zkousel, pristroje: [{nazev, vyrCislo, kalibrace}], dvere, poloha, doba, ustaleni,
+//   obvody: {uid: {i, pozn}}, zarizeni: {uid: pozn}, okoli: ['24,1', …], maxOkoli,
+//   mista: [{u, druh, popis, t, mezTyp: 'K'|'C', mez, zdroj, prubeh}], prubeh: [{cas, h: {u: '…'}}], zaver }
+// dokVyber.otZk jen zaškrtnuté. Záložní zdroj (UPS): d.zalozniZdroj jen zaškrtnuté.
+var OTZ_DRUHY = [['svorka', 'svorka'], ['vzduch', 'vzduch uvnitř'], ['pristroj', 'okolí přístroje'], ['jine', 'jiné']];
+var OTZ_DVERE = [['', '— vyberte —'], ['zavrene', 'zavřené'], ['otevrene', 'otevřené']];
+var OTZ_MEZ = [['K', 'oteplení (K)'], ['C', 'teplota (°C)']];
+function otz(d) { return (d && d.otZk && typeof d.otZk === 'object') ? d.otZk : {}; }
+function otzCislo(v) { var s = String(v == null ? '' : v).trim().replace(',', '.').replace(/[^\d.\-]/g, ''); if (s === '' || s === '-' || isNaN(+s)) return ''; return +s; }
+function otzT(n, des) { if (n === '' || n == null) return ''; var k = Math.pow(10, des == null ? 1 : des); return rozvCisloText(Math.round(n * k) / k); }
+function otzUid() { return 'm' + Math.random().toString(36).slice(2, 9); }
+function otzMaxOkoliOdv(d) { var o = (d && d.otepleni) || {}, n = otzCislo(o.okoli); return n === '' ? 35 : n; }
+function otzOkoliPrumer(P) {
+  var a = (P.okoli || []).map(otzCislo).filter(function (n) { return n !== ''; });
+  return a.length ? a.reduce(function (s, n) { return s + n; }, 0) / a.length : '';
+}
+function otzMaxOkoli(d, P) { var n = otzCislo(P.maxOkoli); return n !== '' ? n : otzMaxOkoliOdv(d); }
+// Vyhodnocení měřicího místa: oteplení = T − T okolí; přepočet na nejvyšší okolí = oteplení + max. okolí.
+function otzMistoVyp(m, avg, maxOk) {
+  var t = otzCislo(m.t), mez = otzCislo(m.mez), r = { t: t, mez: mez, typ: m.mezTyp === 'C' ? 'C' : 'K' };
+  r.dT = t !== '' && avg !== '' ? t - avg : '';
+  r.tMax = r.dT !== '' && maxOk !== '' ? r.dT + maxOk : '';
+  r.ok = null;
+  if (mez !== '') {
+    if (r.typ === 'K' && r.dT !== '') r.ok = r.dT <= mez + 1e-9;
+    if (r.typ === 'C' && t !== '') { r.okZk = t <= mez + 1e-9; r.okMax = r.tMax === '' ? null : r.tMax <= mez + 1e-9; r.ok = r.okZk && r.okMax !== false; }
+  }
+  return r;
+}
+function otzVysledek(d) {
+  var P = otz(d), avg = otzOkoliPrumer(P), mx = otzMaxOkoli(d, P), mista = (P.mista || []).filter(function (m) { return String(m.t || '').trim() !== ''; });
+  var vy = mista.map(function (m) { return otzMistoVyp(m, avg, mx); });
+  var stav = !mista.length || avg === '' ? 'neuplne' : vy.some(function (r) { return r.ok === false; }) ? 'nevyhovuje' : vy.every(function (r) { return r.ok === true; }) ? 'vyhovuje' : 'neuplne';
+  return { stav: stav, avg: avg, maxOk: mx, n: mista.length, bezMeze: vy.filter(function (r) { return r.ok === null; }).length };
+}
+function otzVyplneny(d) { var P = otz(d); return otzOkoliPrumer(P) !== '' && (P.mista || []).some(function (m) { return String(m.t || '').trim() !== ''; }); }
+function otzVyrobceOdv(d) {   // výrobce z hlavičky, jinak z profilu (ne u dokumentace pro jiného výrobce)
+  var v = (d && d.vyrobce) || {}, t = rozvProfil(d);
+  if (String(v.nazev || '').trim()) return [v.nazev, v.adresa, v.ico ? 'IČO ' + v.ico : ''].filter(Boolean).join(', ');
+  return [t.firma || t.jmeno, [t.ulice, (String(t.psc || '') + ' ' + String(t.mesto || '')).trim()].filter(Boolean).join(', '), t.ico ? 'IČO ' + t.ico : ''].filter(Boolean).join(', ');
+}
+function otzZkouselOdv(d) { return rozvZpracovatelJmeno(d) || rozvProfil(d).jmeno || ''; }
+function otzCisloOdv(d) { var e = rozvDokEff(d); return 'OZ-' + (e.vc || d.cislo || '……'); }
+function otzCisloEff(d) { var c = String(otz(d).cislo || '').trim(); return c || otzCisloOdv(d); }
+// Nabídnout protokol: výpočet nejde, technik zvolil „ověřeno zkouškou", nebo už je vyplněný.
+function otzNabidnout(d) {
+  var o = (d && d.otepleni) || {}, v = rozvOteplVypocet(d);
+  return v.stav === 'nelze' || o.overeno === 'zkouska' || !!(d && d.otZk);
+}
+// Obvody: vyhlášené Inc (ručně / Ib / 0,8 In jako v oteplení) a RDF
+function otzObnovyObvody(d) { return otzObvody(d); }
+function otzObvody(d) {
+  var o = (d && d.otepleni) || {}, rdf = rotRdf(d), k = rdf.k == null ? 1 : rdf.k, psc = pscJe(d), incR = o.inc || {};
+  var vse = rfVse(d.rady), rod = rozvRodice(d.rady);
+  return vse.filter(function (x) { return rfVyvod(x) && !rod[x.uid]; }).map(function (x) {
+    var In = rfNum(x.p.In), ru = rfNum(incR[x.uid]), ib = rfNum(x.ib), inc = ru !== '' ? ru : ib !== '' ? ib : (In === '' ? '' : Math.round(0.8 * In * 1000) / 1000);
+    var kx = (psc && rdf.rezim === 'tabulka' && rotMotor(x)) ? rotMotorK(x) : k;
+    if (!psc && rdf.rezim === 'tabulka' && rdf.evfv && rotEvFv(x)) kx = 1;
+    return { x: x, In: In, inc: inc, zdroj: ru !== '' ? 'zadáno' : ib !== '' ? 'Ib' : '0,8 In', k: kx };
+  });
+}
+function otzZarizeni(d) {   // transformátory, zdroje, ostatní přístroje a cokoli s UPS v názvu / typu přístroje
+  return rfVse(d.rady).filter(function (x) { return ['TR', 'ZD', 'JINE'].indexOf(x.p.kat) !== -1 || /\bups\b|záložní zdroj|zalozni zdroj/i.test([x.p.nazev, x.p.typ].join(' ')); });
+}
+// UPS / záložní zdroj v rozvaděči (podle názvu a typu přístroje) nebo ruční zatržítko
+var OTZ_UPS_RE = /\bups\b|záložní zdroj|zalozni zdroj/i;
+function otzUpsPrvky(d) { return rfVse((d && d.rady) || []).filter(function (x) { return OTZ_UPS_RE.test([x.p.nazev, x.p.typ, x.vyvod, x.pozn].join(' ')); }); }
+function otzUps(d) {   // zalozniZdroj: 'ano' / 'ne' / chybí = automaticky podle přístrojů
+  if (!d || d.zalozniZdroj === 'ne') return false;
+  return d.zalozniZdroj === 'ano' || otzUpsPrvky(d).length > 0;
+}
+var OTZ_UPS_VOLBY = [['', 'automaticky – podle názvu přístrojů (UPS, záložní zdroj)'], ['ano', 'ano'], ['ne', 'ne']];
+var OTZ_UPS_STITEK = 'POZOR – napájeno i ze záložního zdroje (UPS)';
+var OTZ_UPS_POZN = 'Rozvaděč je napájen i ze záložního zdroje (UPS). Před prací uvnitř rozvaděče vypněte přívod i výstup UPS (případně UPS odpojte od baterie), zajistěte je proti opětovnému zapnutí a ověřte beznapěťový stav. Vypnutím přívodu nemusí být rozvaděč bez napětí.';
+
+// ── Formulář ──
+function otzPristrojRadek(p) {
+  p = p || {};
+  var i = function (c, v, ph) { return '<input type="text" class="' + c + '" value="' + esc(v || '') + '" placeholder="' + esc(ph) + '" autocomplete="off">'; };
+  return '<div class="otz-pr">' + i('otz-pr-n', p.nazev, 'Přístroj (typ)') + i('otz-pr-v', p.vyrCislo, 'Výrobní číslo') + i('otz-pr-k', p.kalibrace, 'Kalibrační list') + i('otz-pr-pl', p.platnost, 'Platnost kalibrace') +
+    '<button type="button" class="dok-mini dok-mini-del" data-action="tdOtzRadekSmazat" title="Odebrat přístroj">✕ Odebrat</button></div>';
+}
+function otzOkoliPole(v) {
+  return '<span class="otz-ok-b"><input type="text" class="otz-ok" value="' + esc(v || '') + '" placeholder="°C" inputmode="decimal" autocomplete="off">' +
+    '<button type="button" class="dok-mini dok-mini-del" data-action="tdOtzRadekSmazat" title="Odebrat čidlo">✕</button></span>';
+}
+function otzMistoRadek(m, avg, maxOk) {
+  m = m || {}; var u = m.u || otzUid(), r = otzMistoVyp(m, avg, maxOk);
+  return '<tr class="otz-misto" data-u="' + esc(u) + '"><td><select class="otz-m-druh">' + OTZ_DRUHY.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === (m.druh || 'svorka') ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></td>' +
+    '<td><input type="text" class="otz-m-popis" value="' + esc(m.popis || '') + '" placeholder="např. -QH1 svorka L1" autocomplete="off"></td>' +
+    '<td><input type="text" class="otz-m-t" value="' + esc(m.t || '') + '" inputmode="decimal" autocomplete="off"></td>' +
+    '<td class="c" data-otz="dt">' + esc(otzT(r.dT)) + '</td><td class="c" data-otz="tmax">' + esc(otzT(r.tMax)) + '</td>' +
+    '<td class="otz-mez"><input type="text" class="otz-m-mez" value="' + esc(m.mez || '') + '" inputmode="decimal" autocomplete="off"><select class="otz-m-typ">' +
+      OTZ_MEZ.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === (m.mezTyp === 'C' ? 'C' : 'K') ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></td>' +
+    '<td><input type="text" class="otz-m-zdroj" value="' + esc(m.zdroj || '') + '" placeholder="např. výrobce přístroje" autocomplete="off"></td>' +
+    '<td class="c" data-otz="ok">' + otzOkZnak(r) + '</td>' +
+    '<td class="c"><input type="checkbox" class="otz-m-pr" title="Zaznamenat v průběhu zkoušky"' + (m.prubeh === true ? ' checked' : '') + '></td>' +
+    '<td><button type="button" class="dok-mini dok-mini-del" data-action="tdOtzRadekSmazat" title="Odebrat měřicí místo">✕</button></td></tr>';
+}
+function otzOkZnak(r) { return r.ok === true ? '<span class="otz-ok-a">✓</span>' : r.ok === false ? '<span class="otz-ok-n">✗</span>' : ''; }
+function otzPrubehHtml(P) {
+  var sl = (P.mista || []).filter(function (m) { return m.prubeh === true; });
+  if (!sl.length) return '<div class="dk-pozn">Zaškrtněte u měřicích míst sloupec „průběh" — tabulka průběhu pak doloží ustálení teploty.</div>';
+  var rad = (P.prubeh || []).slice(); if (!rad.length) rad.push({});
+  return '<div class="rot-ram"><table class="rot-tab otz-tab otz-prubeh"><tr><th>Čas</th>' + sl.map(function (m) { return '<th data-u="' + esc(m.u) + '">' + esc(m.popis || otzDruhText(m.druh)) + ' (°C)</th>'; }).join('') + '<th></th></tr>' +
+    rad.map(function (r) { return otzPrubehRadek(r, sl); }).join('') + '</table></div>' +
+    '<button type="button" class="dok-mini" data-action="tdOtzPrubehPridat">＋ Přidat čas</button>';
+}
+function otzPrubehRadek(r, sl) {
+  r = r || {}; var h = r.h || {};
+  return '<tr class="otz-pr-r"><td><input type="text" class="otz-pr-cas" value="' + esc(r.cas || '') + '" placeholder="hh:mm" autocomplete="off"></td>' +
+    sl.map(function (m) { return '<td><input type="text" class="otz-pr-h" data-u="' + esc(m.u) + '" value="' + esc(h[m.u] || '') + '" inputmode="decimal" autocomplete="off"></td>'; }).join('') +
+    '<td><button type="button" class="dok-mini dok-mini-del" data-action="tdOtzRadekSmazat" title="Odebrat řádek">✕</button></td></tr>';
+}
+function otzDruhText(k) { for (var i = 0; i < OTZ_DRUHY.length; i++) if (OTZ_DRUHY[i][0] === k) return OTZ_DRUHY[i][1]; return k || ''; }
+function otzVetraniText(d) {
+  var o = (d && d.otepleni) || {};
+  if (o.vetrani === 'ventilator') return ['nucené – ventilátor', o.ventilator, o.prutok ? 'průtok s filtrem ' + rozvJednotka(o.prutok, 'm³/h') : '', o.termostat ? 'termostat ' + o.termostat : ''].filter(Boolean).join(', ');
+  if (o.vetrani === 'mrizky') return 'přirozené – větrací mřížky';
+  return 'bez větrání';
+}
+function otzZaverText(s) { return s === 'vyhovuje' ? 'VYHOVUJE — žádné měřicí místo nepřekročilo zadanou mez.' : s === 'nevyhovuje' ? 'NEVYHOVUJE — aspoň jedno měřicí místo překročilo zadanou mez.' : 'NEÚPLNÉ — chybí okolní teplota, naměřené hodnoty nebo meze.'; }
+function otzOddilHtml(d) {
+  var P = otz(d), e = rozvDokEff(d), t = rozvProfil(d), avg = otzOkoliPrumer(P), mx = otzMaxOkoli(d, P), vys = otzVysledek(d);
+  var odv = { 'otZk.cislo': otzCisloOdv(d), 'otZk.misto': d.misto || '', 'otZk.zkousel': otzZkouselOdv(d), 'otZk.vyrobce': otzVyrobceOdv(d) };
+  var prof = (typeof STORE !== 'undefined' && STORE.pristroje) || [], ob = P.obvody || {}, zr = P.zarizeni || {};
+  var obv = otzObvody(d), zar = otzZarizeni(d), ok = (P.okoli || []).slice(); if (!ok.length) ok.push('');
+  var mista = (P.mista || []).slice(); if (!mista.length) mista.push({});
+  var obsah = '<div class="dk-pozn">Oteplovací zkouška (čl. 10.10.2 ČSN EN IEC 61439-1 ed. 3). Meze zadáváte vy — jako oteplení v K nebo teplotu v °C, se zdrojem meze (např. tabulka normy, údaj výrobce přístroje nebo UPS). ' +
+      'Program spočítá průměr okolí, oteplení, přepočet na nejvyšší okolní teplotu a ✓ / ✗. Do PDF jde po zaškrtnutí „protokol oteplovací zkoušky", zvlášť tlačítkem „🌡 Tisk protokolu zkoušky".</div>' +
+    '<div class="dk-blok-t">Hlavička</div><div class="g3">' +
+      rzPole(d, odv, 'otZk.cislo', 'Číslo protokolu') + dkPole('otZk.datum', 'Datum zkoušky', P.datum || '', { typ: 'date' }) +
+      rzPole(d, odv, 'otZk.misto', 'Místo zkoušky') + rzPole(d, odv, 'otZk.zkousel', 'Zkoušel') + rzPole(d, odv, 'otZk.vyrobce', 'Výrobce rozvaděče', { span: 'span2' }) +
+      '<div class="f"><label>Rozvaděč</label><div class="otz-rozv">' + esc([d.oznaceni, e.typ, e.vc ? 'výr. č. ' + e.vc : ''].filter(Boolean).join(' · ') || '—') + '</div></div></div>' +
+    '<div class="dk-blok-t">Měřicí přístroje</div><div id="otz-pristroje">' + (P.pristroje || []).map(otzPristrojRadek).join('') + '</div>' +
+    '<div class="otz-lista">' + (prof.length ? '<select class="otz-pridat" aria-label="Přidat měřicí přístroj z profilu"><option value="">＋ přidat přístroj z profilu…</option>' +
+      prof.map(function (p, i) { return '<option value="' + i + '">' + esc([p.nazev, p.vyrCislo ? 'výr. č. ' + p.vyrCislo : '', p.platnost ? 'kalibrace platí do ' + dokDatumCz(p.platnost) : ''].filter(Boolean).join(', ')) + '</option>'; }).join('') + '</select>' : '') +
+      '<button type="button" class="dok-mini" data-action="tdOtzPristrojRucne">＋ Přístroj ručně</button></div>' +
+    '<div class="dk-blok-t">Podmínky zkoušky</div><div class="g3">' +
+      rzVolba(d, {}, 'otZk.dvere', 'Dveře během zkoušky', OTZ_DVERE) +
+      '<div class="f span2"><label>Větrání (z oddílu Oteplení)</label><div class="otz-rozv" id="otz-vetrani">' + esc(otzVetraniText(d)) + '</div></div>' +
+      dkPole('otZk.poloha', 'Poloha a umístění rozvaděče', P.poloha || '', { span: 'span2', ph: 'např. na stěně, volně v místnosti, 1,5 m nad podlahou' }) +
+      dkPole('otZk.doba', 'Doba zkoušky', P.doba || '', { ph: 'např. 6 h' }) +
+      dkPole('otZk.ustaleni', 'Kritérium ustálení', P.ustaleni || '', { span: 'span3', radky: 2 }) + '</div>' +
+    '<div class="dk-blok-t">Zatížení obvodů</div>' +
+    (obv.length ? '<div class="rot-ram"><table class="rot-tab otz-tab"><tr><th>Obvod</th><th>In</th><th>Vyhlášené Inc</th><th>RDF</th><th>Zkušební proud (A)</th><th>Poznámka</th></tr>' +
+      obv.map(function (q) { var x = q.x, w = ob[x.uid] || {};
+        return '<tr class="otz-ob" data-uid="' + esc(x.uid) + '"><td><b>' + esc(x.ozn || x.p.kat) + '</b> <small>' + esc(x.vyvod || rozvNazev(x.p)) + '</small></td><td class="c">' + esc(rotA(q.In)) +
+          '</td><td class="c">' + (q.inc === '' ? '—' : esc(rotA(q.inc)) + ' <small>(' + q.zdroj + ')</small>') + '</td><td class="c">' + esc(rozvCisloText(q.k)) + '</td>' +
+          '<td><input type="text" class="otz-ob-i" value="' + esc(w.i || '') + '" placeholder="' + esc(q.inc === '' ? '' : otzT(q.inc * q.k, 2)) + '" title="Náznak = vyhlášené Inc × RDF" inputmode="decimal" autocomplete="off"></td>' +
+          '<td><input type="text" class="otz-ob-p" value="' + esc(w.pozn || '') + '" autocomplete="off"></td></tr>'; }).join('') + '</table></div>'
+      : '<div class="dk-pozn">V rozvaděči nejsou vývody.</div>') +
+    '<div class="dk-blok-t">Vnitřní zařízení se ztrátami</div>' +
+    (zar.length ? '<div class="rot-ram"><table class="rot-tab otz-tab"><tr><th>Zařízení</th><th>Stav při zkoušce / poznámka</th></tr>' +
+      zar.map(function (x) { return '<tr class="otz-zr" data-uid="' + esc(x.uid) + '"><td><b>' + esc(x.ozn || '') + '</b> ' + esc(rozvNazev(x.p)) + '</td>' +
+        '<td><input type="text" class="otz-zr-p" value="' + esc(zr[x.uid] || '') + '" placeholder="např. UPS nabíjí, zdroj plně zatížen" autocomplete="off"></td></tr>'; }).join('') + '</table></div>'
+      : '<div class="dk-pozn">V rozvaděči nejsou transformátory, zdroje, UPS ani jiná zařízení se ztrátami.</div>') +
+    '<div class="dk-blok-t">Okolní teplota</div><div class="otz-okoli"><span id="otz-ok-pole">' + ok.map(otzOkoliPole).join('') + '</span>' +
+      '<button type="button" class="dok-mini" data-action="tdOtzOkoliPridat">＋ Čidlo</button>' +
+      '<span class="otz-prumer">Průměr: <b id="otz-ok-prumer">' + esc(avg === '' ? '—' : otzT(avg, 2) + ' °C') + '</b></span></div>' +
+    '<div class="g3">' + dkPole('otZk.maxOkoli', 'Nejvyšší okolní teplota pro přepočet (°C)', P.maxOkoli || '', { attr: ' inputmode="decimal"', ph: otzT(otzMaxOkoliOdv(d)) + ' – z oddílu Oteplení',
+      za: '<span class="dk-nepov">prázdné = teplota okolí z oddílu Oteplení (' + otzT(otzMaxOkoliOdv(d)) + ' °C)</span>' }) + '</div>' +
+    '<div class="dk-pozn otz-max-pozn">U mezí přístrojů v °C (např. UPS) počítejte s nejvyšší okolní teplotou místa, ne jen s průměrem za 24 h.</div>' +
+    '<div class="dk-blok-t">Měřicí místa</div>' +
+    '<div class="rot-ram"><table class="rot-tab otz-tab otz-mista"><tr><th>Místo</th><th>Popis</th><th>Naměřeno (°C)</th><th>Oteplení (K)</th><th>Při max. okolí (°C)</th><th>Mez</th><th>Zdroj meze</th><th>✓/✗</th><th title="Zaznamenat v průběhu zkoušky">průběh</th><th></th></tr>' +
+      '<tbody id="otz-mista">' + mista.map(function (m) { return otzMistoRadek(m, avg, mx); }).join('') + '</tbody></table></div>' +
+    '<button type="button" class="dok-mini" data-action="tdOtzMistoPridat">＋ Měřicí místo</button>' +
+    '<div class="dk-pozn">Oteplení = naměřená teplota − průměr okolí. Při max. okolí = oteplení + nejvyšší okolní teplota; mez v °C se porovná s naměřenou i s přepočtenou teplotou, mez v K s oteplením.</div>' +
+    '<div class="dk-blok-t">Průběh zkoušky <span class="dk-nepov">(nepovinné)</span></div><div id="otz-prubeh">' + otzPrubehHtml(P) + '</div>' +
+    '<div class="dk-blok-t">Závěr</div><div id="otz-vysl" class="rot-vys ' + (vys.stav === 'vyhovuje' ? 'rot-ok' : vys.stav === 'nevyhovuje' ? 'rot-chyba' : 'rot-neuplne') + '">Návrh programu: ' + esc(otzZaverText(vys.stav)) + '</div>' +
+    dkPole('otZk.zaver', 'Závěr (doplní technik)', P.zaver || '', { radky: 3, nepov: true });
+  return '<div id="otz-oddil">' + obsah + '</div>';
+}
+// Čtení řádků do dat (jen když se oddíl kreslil; jinak zůstanou z otevřených dat)
+function otzCist(koren, d) {
+  var P = d.otZk && typeof d.otZk === 'object' ? d.otZk : {}, puv = ((window.__dokOtevreny || {}).data || {}).otZk || {};
+  var odd = koren.querySelector('#otz-oddil');
+  if (odd) {
+    P.pristroje = Array.prototype.map.call(odd.querySelectorAll('.otz-pr'), function (r) {
+      return { nazev: r.querySelector('.otz-pr-n').value.trim(), vyrCislo: r.querySelector('.otz-pr-v').value.trim(), kalibrace: r.querySelector('.otz-pr-k').value.trim(), platnost: r.querySelector('.otz-pr-pl').value.trim() };
+    }).map(function (p) { Object.keys(p).forEach(function (k) { if (!p[k]) delete p[k]; }); return p; }).filter(function (p) { return Object.keys(p).length; });
+    P.okoli = Array.prototype.map.call(odd.querySelectorAll('.otz-ok'), function (i) { return i.value.trim(); }).filter(Boolean);
+    var ob = {}; odd.querySelectorAll('.otz-ob').forEach(function (r) {
+      var i = r.querySelector('.otz-ob-i').value.trim(), p = r.querySelector('.otz-ob-p').value.trim();
+      if (i || p) { ob[r.getAttribute('data-uid')] = {}; if (i) ob[r.getAttribute('data-uid')].i = i; if (p) ob[r.getAttribute('data-uid')].pozn = p; }
+    }); P.obvody = ob;
+    var zr = {}; odd.querySelectorAll('.otz-zr').forEach(function (r) { var p = r.querySelector('.otz-zr-p').value.trim(); if (p) zr[r.getAttribute('data-uid')] = p; }); P.zarizeni = zr;
+    P.mista = Array.prototype.map.call(odd.querySelectorAll('.otz-misto'), function (r) {
+      var m = { u: r.getAttribute('data-u'), druh: r.querySelector('.otz-m-druh').value, popis: r.querySelector('.otz-m-popis').value.trim(), t: r.querySelector('.otz-m-t').value.trim(),
+        mez: r.querySelector('.otz-m-mez').value.trim(), mezTyp: r.querySelector('.otz-m-typ').value, zdroj: r.querySelector('.otz-m-zdroj').value.trim() };
+      if (r.querySelector('.otz-m-pr').checked) m.prubeh = true;
+      return m;
+    }).filter(function (m) { return m.popis || m.t || m.mez || m.zdroj; });
+    P.mista.forEach(function (m) { if (m.druh === 'svorka' && !m.popis && !m.t && !m.mez && !m.zdroj) delete m.druh; if (m.mezTyp === 'K' && !m.mez) delete m.mezTyp; });
+    P.prubeh = Array.prototype.map.call(odd.querySelectorAll('.otz-pr-r'), function (r) {
+      var h = {}; r.querySelectorAll('.otz-pr-h').forEach(function (i) { if (i.value.trim()) h[i.getAttribute('data-u')] = i.value.trim(); });
+      var o = { cas: r.querySelector('.otz-pr-cas').value.trim() }; if (Object.keys(h).length) o.h = h; return o;
+    }).filter(function (o) { return o.cas || o.h; });
+    if (!odd.querySelector('.otz-pr-r') && puv.prubeh) P.prubeh = dokKopie(puv.prubeh);   // průběh se nekreslil (žádné místo nezaškrtnuté)
+  } else ['pristroje', 'okoli', 'obvody', 'zarizeni', 'mista', 'prubeh'].forEach(function (k) { if (puv[k] != null) P[k] = dokKopie(puv[k]); else delete P[k]; });
+  Object.keys(P).forEach(function (k) {
+    var v = P[k];
+    if (v == null || v === '' || v === false || (Array.isArray(v) && !v.length) || (v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)) delete P[k];
+    else if (typeof v === 'string' && !v.trim()) delete P[k];
+  });
+  if (Object.keys(P).length) d.otZk = P; else delete d.otZk;
+  if (d.dokVyber && d.dokVyber.otZk !== true) delete d.dokVyber.otZk;
+  if (d.zalozniZdroj !== 'ano' && d.zalozniZdroj !== 'ne') delete d.zalozniZdroj;
+}
+var otzCistPuv = DOK_TYPY.rozv.cist;
+DOK_TYPY.rozv.cist = function (koren) { var d = otzCistPuv.call(this, koren); otzCist(koren, d); return d; };
+// Živý přepočet: oteplení, průměr, ✓/✗, závěr; nabídka v oddílu Oteplení
+function otzObnovit() {
+  var f = dokForm(), odd = f && f.querySelector('#otz-oddil'); if (!odd) return;
+  var d = DOK_TYPY.rozv.cist(f), P = otz(d), avg = otzOkoliPrumer(P), mx = otzMaxOkoli(d, P), vys = otzVysledek(d);
+  var pr = f.querySelector('#otz-ok-prumer'); if (pr) pr.textContent = avg === '' ? '—' : otzT(avg, 2) + ' °C';
+  odd.querySelectorAll('.otz-misto').forEach(function (r) {
+    var m = { t: r.querySelector('.otz-m-t').value, mez: r.querySelector('.otz-m-mez').value, mezTyp: r.querySelector('.otz-m-typ').value }, q = otzMistoVyp(m, avg, mx);
+    r.querySelector('[data-otz="dt"]').textContent = otzT(q.dT); r.querySelector('[data-otz="tmax"]').textContent = otzT(q.tMax); r.querySelector('[data-otz="ok"]').innerHTML = otzOkZnak(q);
+  });
+  var vb = f.querySelector('#otz-vysl'); if (vb) { vb.className = 'rot-vys ' + (vys.stav === 'vyhovuje' ? 'rot-ok' : vys.stav === 'nevyhovuje' ? 'rot-chyba' : 'rot-neuplne'); vb.textContent = 'Návrh programu: ' + otzZaverText(vys.stav); }
+  otzNabidkaObnovit(f, d);
+}
+function otzNabidkaObnovit(f, d) {
+  f = f || dokForm(); if (!f) return; d = d || DOK_TYPY.rozv.cist(f);
+  var box = f.querySelector('#otz-nabidka'), sel = f.querySelector('[data-dk="otepleni.overeno"]'), dok = f.querySelector('[data-dk="otepleni.dokument"]');
+  var vid = sel && !(sel.closest('[hidden]')), on = vid && otzVyplneny(d) && !sel.value && !(dok && dok.value.trim());
+  if (box) { box.hidden = !on; var c = box.querySelector('.otz-nab-c'); if (c) c.textContent = otzCisloEff(d); }
+  var vt = f.querySelector('#otz-vetrani'); if (vt) vt.textContent = otzVetraniText(d);
+  if (f.querySelector('.otz-ob')) { var ob = {}; otzObnovyObvody(d).forEach(function (q) { ob[q.x.uid] = q; });   // náznak zkušebního proudu = Inc × RDF
+    f.querySelectorAll('.otz-ob').forEach(function (r) { var q = ob[r.getAttribute('data-uid')], i = r.querySelector('.otz-ob-i'); if (q && i) i.placeholder = q.inc === '' ? '' : otzT(q.inc * q.k, 2); }); }
+  var nab = otzNabidnout(d);
+  f.querySelectorAll('.otz-nabizet').forEach(function (el) { el.hidden = !nab; });
+}
+TD_AKCE.tdOtzOverenoPouzit = function () {
+  var f = dokForm(); if (!f) return;
+  var d = DOK_TYPY.rozv.cist(f), sel = f.querySelector('[data-dk="otepleni.overeno"]'), dok = f.querySelector('[data-dk="otepleni.dokument"]'); if (!sel) return;
+  var pred = [sel.value, dok ? dok.value : ''];
+  sel.value = 'zkouska'; if (dok && !dok.value.trim()) dok.value = 'Protokol oteplovací zkoušky č. ' + otzCisloEff(d);
+  dokZmena(); rozvOteplObnovit();
+  showToast('Oteplení ověřeno: zkouškou — protokol č. ' + otzCisloEff(d) + '.', { timeout: 8000, actionLabel: '↩ ZPĚT', action: function () { sel.value = pred[0]; if (dok) dok.value = pred[1]; dokZmena(); rozvOteplObnovit(); } });
+};
+var otzOteplHtmlPuv = rozvOteplHtml;
+rozvOteplHtml = function (d) {
+  return otzOteplHtmlPuv(d) + '<div class="otz-nabidka" id="otz-nabidka" hidden>Protokol oteplovací zkoušky č. <b class="otz-nab-c">' + esc(otzCisloEff(d)) + '</b> je vyplněný. ' +
+    '<button type="button" class="dok-mini" data-action="tdOtzOverenoPouzit">Použít: oteplení ověřeno zkouškou + protokol</button></div>';
+};
+var otzOteplObnovitPuv = rozvOteplObnovit;
+rozvOteplObnovit = function () { otzOteplObnovitPuv(); var f = dokForm(); if (f && f.querySelector('#rz-pan-dok')) otzNabidkaObnovit(f); };
+document.addEventListener('input', function (e) { var t = e.target; if (t && t.closest && t.closest('#otz-oddil')) otzObnovit(); });
+document.addEventListener('change', function (e) {
+  var t = e.target; if (!t || !t.closest) return;
+  if (t.classList.contains('otz-pridat') && t.value !== '') {
+    var p = ((STORE.pristroje || [])[+t.value]) || {}, b = document.getElementById('otz-pristroje');
+    if (b) b.insertAdjacentHTML('beforeend', otzPristrojRadek({ nazev: p.nazev, vyrCislo: p.vyrCislo, kalibrace: p.kalibrace, platnost: p.platnost }));
+    t.value = ''; dokZmena(); return;
+  }
+  if (t.classList.contains('otz-m-pr') || t.classList.contains('otz-m-popis') || t.classList.contains('otz-m-druh')) otzPrubehPrekreslit();
+  if (t.closest('#otz-oddil')) otzObnovit();
+});
+function otzPrubehPrekreslit() {
+  var f = dokForm(), b = f && f.querySelector('#otz-prubeh'); if (!b) return;
+  var d = DOK_TYPY.rozv.cist(f); b.innerHTML = otzPrubehHtml(otz(d));
+}
+TD_AKCE.tdOtzRadekSmazat = function (el) {
+  var r = el.closest('.otz-pr, .otz-ok-b, .otz-misto, .otz-pr-r'); if (!r) return;
+  var rod = r.parentNode, dalsi = r.nextSibling; r.remove(); dokZmena(); otzObnovit();
+  if (r.classList.contains('otz-misto')) otzPrubehPrekreslit();
+  showToast('Odebráno.', { timeout: 7000, actionLabel: '↩ ZPĚT', action: function () { rod.insertBefore(r, dalsi && dalsi.parentNode === rod ? dalsi : null); dokZmena(); otzObnovit(); otzPrubehPrekreslit(); } });
+};
+TD_AKCE.tdOtzPristrojRucne = function () { var b = document.getElementById('otz-pristroje'); if (!b) return; b.insertAdjacentHTML('beforeend', otzPristrojRadek({})); b.lastElementChild.querySelector('input').focus(); };
+TD_AKCE.tdOtzOkoliPridat = function () { var b = document.getElementById('otz-ok-pole'); if (!b) return; b.insertAdjacentHTML('beforeend', otzOkoliPole('')); b.lastElementChild.querySelector('input').focus(); };
+TD_AKCE.tdOtzMistoPridat = function () {
+  var b = document.getElementById('otz-mista'); if (!b) return;
+  var f = dokForm(), d = DOK_TYPY.rozv.cist(f), P = otz(d);
+  b.insertAdjacentHTML('beforeend', otzMistoRadek({}, otzOkoliPrumer(P), otzMaxOkoli(d, P))); b.lastElementChild.querySelector('.otz-m-popis').focus();
+};
+TD_AKCE.tdOtzPrubehPridat = function () {
+  var f = dokForm(), tb = f && f.querySelector('.otz-prubeh tbody, .otz-prubeh'); if (!tb) return;
+  var d = DOK_TYPY.rozv.cist(f), sl = (otz(d).mista || []).filter(function (m) { return m.prubeh === true; });
+  var t = document.createElement('tbody'); t.innerHTML = otzPrubehRadek({}, sl);
+  (tb.tBodies && tb.tBodies[0] ? tb.tBodies[0] : tb).appendChild(t.firstElementChild);
+};
+
+// ── PDF: protokol jako samostatná příloha ──
+function otzBloky(d) {
+  var P = otz(d), e = rozvDokEff(d), t = rozvProfil(d), avg = otzOkoliPrumer(P), mx = otzMaxOkoli(d, P), vys = otzVysledek(d), v = rozvOteplVypocet(d);
+  var hod = function (k, odv) { var x = String(P[k] == null ? '' : P[k]).trim(); return x || odv || ''; };
+  var tr = function (l, x) { return '<tr><td class="l">' + l + '</td><td>' + (x || '……') + '</td></tr>'; };
+  var cislo = otzCisloEff(d), zk = hod('zkousel', otzZkouselOdv(d)), vyr = hod('vyrobce', otzVyrobceOdv(d));
+  var B = [{ strana: 'vyska', zahlavi: ['Protokol oteplovací zkoušky č. ' + cislo, 'Výrobní číslo: ' + (e.vc || '……')], html: '<div class="dok-pdf-titul"><div class="t1">Protokol oteplovací zkoušky</div>' +
+    '<div class="t2">č. ' + esc(cislo) + ' · ověření oteplení zkouškou (čl. 10.10.2 ČSN EN IEC 61439-1 ed. 3)</div></div>' }];
+  B.push({ drz: true, html: '<div class="dok-pdf-h2">1. Zkoušený rozvaděč</div>' });
+  B.push({ html: '<table class="dok-pdf-tab rz-pdf-tech">' + tr('Rozvaděč', esc([d.oznaceni, e.typ].filter(Boolean).join(' · '))) + tr('Výrobní číslo', esc(e.vc)) + tr('Výrobce', esc(vyr)) +
+    tr('Datum zkoušky', esc(P.datum ? dokDatumCz(P.datum) : '')) + tr('Místo zkoušky', esc(hod('misto', d.misto))) + tr('Zkoušel', esc(zk)) + '</table>' });
+  B.push({ drz: true, html: '<div class="dok-pdf-h2">2. Podmínky zkoušky</div>' });
+  var pom = v.nelzeVentilator && v.pomucka ? rotPomuckaText(v) : '';
+  B.push({ html: '<table class="dok-pdf-tab rz-pdf-tech">' + tr('Dveře', esc(P.dvere === 'zavrene' ? 'zavřené' : P.dvere === 'otevrene' ? 'otevřené' : '')) + tr('Větrání', esc(otzVetraniText(d))) +
+    tr('Poloha a umístění', esc(P.poloha)) + tr('Doba zkoušky', esc(P.doba)) + tr('Kritérium ustálení', esc(P.ustaleni)) +
+    tr('Okolní teplota', esc((P.okoli || []).map(function (x) { return x + ' °C'; }).join(', ') + (avg !== '' ? ' — průměr ' + otzT(avg, 2) + ' °C' : ''))) +
+    tr('Nejvyšší okolní teplota pro přepočet', esc(otzT(mx) + ' °C')) + '</table>' +
+    (pom ? '<div class="rot-pom-pdf">Informace – pomůcka pro výběr ventilátoru (není ověření): ' + esc(pom) + '</div>' : '') });
+  var pr = (P.pristroje || []);
+  if (pr.length) {
+    B.push({ drz: true, html: '<div class="dok-pdf-h2">3. Měřicí přístroje</div>' });
+    B.push({ html: '<table class="dok-pdf-tab"><tr><th>Přístroj</th><th>Výrobní číslo</th><th>Kalibrační list</th><th>Platnost kalibrace</th></tr>' + pr.map(function (p) { return '<tr><td>' + esc(p.nazev) + '</td><td>' + esc(p.vyrCislo) + '</td><td>' + esc(p.kalibrace) + '</td><td>' + esc(/^\d{4}-\d{2}-\d{2}$/.test(p.platnost || '') ? dokDatumCz(p.platnost) : (p.platnost || '')) + '</td></tr>'; }).join('') + '</table>' });
+  }
+  var n = pr.length ? 4 : 3, ob = P.obvody || {}, obv = otzObvody(d);
+  B.push({ drz: true, html: '<div class="dok-pdf-h2">' + n++ + '. Zatížení obvodů</div>' });
+  B.push({ delit: true, html: '<table class="dok-pdf-tab"><tr><th>Obvod</th><th>In</th><th>Vyhlášené Inc</th><th>RDF</th><th>Zkušební proud</th><th>Poznámka</th></tr>' +
+    obv.map(function (q) { var w = ob[q.x.uid] || {}; return '<tr><td>' + esc([q.x.ozn, q.x.vyvod || rozvNazev(q.x.p)].filter(Boolean).join(' ')) + '</td><td>' + esc(rotA(q.In)) + '</td><td>' + esc(rotA(q.inc)) + '</td><td>' + esc(rozvCisloText(q.k)) +
+      '</td><td>' + esc(w.i ? rozvJednotka(w.i, 'A') : '') + '</td><td>' + esc(w.pozn || '') + '</td></tr>'; }).join('') + '</table>' });
+  var zar = otzZarizeni(d);
+  if (zar.length) B.push({ html: '<table class="dok-pdf-tab"><tr><th>Vnitřní zařízení se ztrátami</th><th>Stav při zkoušce</th></tr>' +
+    zar.map(function (x) { return '<tr><td>' + esc([x.ozn, rozvNazev(x.p)].filter(Boolean).join(' ')) + '</td><td>' + esc((P.zarizeni || {})[x.uid] || '') + '</td></tr>'; }).join('') + '</table>' });
+  B.push({ drz: true, html: '<div class="dok-pdf-h2">' + n++ + '. Měřicí místa</div>' });
+  B.push({ delit: true, html: '<table class="dok-pdf-tab otz-pdf-mista"><colgroup><col style="width:30%"><col style="width:12%"><col style="width:11%"><col style="width:12%"><col style="width:10%"><col><col style="width:12%"></colgroup><tr><th>Místo</th><th>Naměřeno</th><th>Oteplení</th><th>Při max. okolí</th><th>Mez</th><th>Zdroj meze</th><th>Výsledek</th></tr>' +
+    (P.mista || []).map(function (m) { var q = otzMistoVyp(m, avg, mx);
+      return '<tr><td>' + esc([otzDruhText(m.druh || 'svorka'), m.popis].filter(Boolean).join(' – ')) + '</td><td>' + esc(q.t === '' ? '' : otzT(q.t) + ' °C') + '</td><td>' + esc(q.dT === '' ? '' : otzT(q.dT) + ' K') +
+        '</td><td>' + esc(q.tMax === '' ? '' : otzT(q.tMax) + ' °C') + '</td><td>' + esc(q.mez === '' ? '' : otzT(q.mez) + (q.typ === 'C' ? ' °C' : ' K')) + '</td><td>' + esc(m.zdroj || '') +
+        '</td><td>' + (q.ok === true ? 'vyhovuje' : q.ok === false ? 'nevyhovuje' : '') + '</td></tr>'; }).join('') + '</table>' +
+    '<div class="rot-pom-pdf">Oteplení = naměřená teplota − průměrná okolní teplota. Při max. okolí = oteplení + nejvyšší okolní teplota. Meze a jejich zdroj zadal zkoušející.</div>' });
+  var sl = (P.mista || []).filter(function (m) { return m.prubeh === true; }), rp = (P.prubeh || []);
+  if (sl.length && rp.length) {
+    B.push({ drz: true, html: '<div class="dok-pdf-h2">' + n++ + '. Průběh zkoušky</div>' });
+    B.push({ delit: true, html: '<table class="dok-pdf-tab"><tr><th>Čas</th>' + sl.map(function (m) { return '<th>' + esc(m.popis || otzDruhText(m.druh)) + ' (°C)</th>'; }).join('') + '</tr>' +
+      rp.map(function (r) { return '<tr><td>' + esc(r.cas || '') + '</td>' + sl.map(function (m) { return '<td>' + esc((r.h || {})[m.u] || '') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>' });
+  }
+  B.push({ drz: true, html: '<div class="dok-pdf-h2">' + n++ + '. Závěr</div>' });
+  B.push({ html: '<p class="dok-pdf-p"><b>' + esc(otzZaverText(vys.stav)) + '</b></p>' + (String(P.zaver || '').trim() ? '<p class="dok-pdf-p">' + esc(P.zaver).replace(/\n/g, '<br>') + '</p>' : '') +
+    '<table class="dok-pdf-tab zs-pdf-podp"><tr><th>Zkoušel</th><th>Datum</th><th>Podpis</th></tr><tr><td>' + esc(zk) + '</td><td>' + esc(P.datum ? dokDatumCz(P.datum) : '') + '</td><td style="height:14mm"></td></tr></table>' });
+  return B;
+}
+var otzPdfPuv = DOK_TYPY.rozv.pdf;
+DOK_TYPY.rozv.pdf = function (d) {
+  if (window.__otzSam) return otzBloky(d);
+  if (window.__otzUpsSam) return [];
+  var B = otzPdfPuv(d);
+  if (rozvVyber(d).otZk && otzVyplneny(d) && !window.__navodSam && !window.__zsPouSam) B = B.concat(otzBloky(d));
+  return B;
+};
+TD_AKCE.tdROtzTisk = async function () {
+  var o = window.__dokOtevreny; if (!o) return;
+  o = await dokUlozitProTisk(); if (!o) return;   // tisk = uložit (jako revize)
+  __dokPdf = { x: { uid: o.uid, typ: o.typ, data: o.data }, zpet: 'dok-form', nazev: (otzCisloEff(o.data || {}) + '_oteplovaci_zkouska').replace(/[\\\/:*?"<>|\s]+/g, '_') + '.pdf' };
+  window.__otzSam = true;
+  try { dokPdfVykreslit(__dokPdf.x); } finally { window.__otzSam = false; }
+  var n = document.querySelectorAll('#dok-pdf-pages .a4').length, info = document.getElementById('dok-pdf-info');
+  if (info) info.textContent = 'Protokol oteplovací zkoušky · ' + n + (n === 1 ? ' strana' : n < 5 ? ' strany' : ' stran') + ' na výšku';
+};
+// ── Záložní zdroj (UPS): výstražný štítek a poznámka do technických údajů ──
+['rozvPdfTech', 'pscPdfTech'].forEach(function (fn) {
+  var puv = window[fn]; if (typeof puv !== 'function') return;
+  window[fn] = function (d, e) { var B = puv(d, e); if (otzUps(d)) B = B.concat([{ html: '<div class="otz-ups-pdf"><b>⚠ ' + esc(OTZ_UPS_STITEK) + '.</b> ' + esc(OTZ_UPS_POZN) + '</div>' }]); return B; };
+});
+function otzUpsStitekHtml(d) {
+  return '<div class="otz-ups-st"><svg viewBox="0 0 100 88" class="otz-ups-troj"><path d="M50 4 L96 84 L4 84 Z" fill="#ffd400" stroke="#000" stroke-width="6" stroke-linejoin="round"/>' +
+    '<path d="M54 26 L40 54 L52 54 L44 76 L62 46 L50 46 L58 26 Z" fill="#000"/></svg>' +
+    '<div class="otz-ups-tx"><div class="otz-ups-1">POZOR</div><div class="otz-ups-2">napájeno i ze záložního zdroje (UPS)</div>' +
+    '<div class="otz-ups-3">Před prací vypněte přívod i UPS' + (d.oznaceni ? ' · ' + esc(d.oznaceni) : '') + '</div></div></div>';
+}
+TD_AKCE.tdROtzUpsStitek = async function () {
+  var o = window.__dokOtevreny; if (!o) return;
+  o = await dokUlozitProTisk(); if (!o) return;
+  var d = o.data || {}, box = document.getElementById('dok-pdf-pages'); showScreen('dok-pdf'); box.innerHTML = '';
+  var W = 90, H = 45, M = 12, G = 6, sl = 2, rd = 5, h = '';
+  for (var i = 0; i < sl * rd; i++) { var l = M + (i % sl) * (W + G), t = M + Math.floor(i / sl) * (H + G); h += '<div class="rz-st-misto" style="left:' + l + 'mm;top:' + t + 'mm;width:' + W + 'mm;height:' + H + 'mm">' + otzUpsStitekHtml(d) + '</div>'; }
+  h += '<div class="rz-st-pokyn" style="left:' + M + 'mm;bottom:' + (M - 4) + 'mm">Tiskněte ve skutečné velikosti (100 %) — štítek ' + W + ' × ' + H + ' mm. Kontrolní úsečka 50 mm: <span class="rz-st-useka"></span></div>';
+  var p = document.createElement('div'); p.className = 'a4 rz-stitky-list'; p.innerHTML = h; box.appendChild(p);
+  var e = rozvDokEff(d);
+  __dokPdf = { x: { uid: o.uid, typ: o.typ, data: d }, zpet: 'dok-form', nazev: ((e.vc || d.cislo || 'ROZ') + '_stitek_UPS').replace(/[\\\/:*?"<>|\s]+/g, '_') + '.pdf' };
+  var info = document.getElementById('dok-pdf-info'); if (info) info.textContent = 'Výstražný štítek „' + OTZ_UPS_STITEK + '" · 10 ks 90 × 45 mm · tiskněte ve skutečné velikosti (100 %)';
+  window.scrollTo(0, 0);
+};
+function otzUpsObnovit() {
+  var f = dokForm(); if (!f || !f.querySelector('#rz-pan-dok')) return;
+  var d = DOK_TYPY.rozv.cist(f), on = otzUps(d);
+  f.querySelectorAll('.otz-ups-nab').forEach(function (el) { el.hidden = !on; });
+}
+document.addEventListener('change', function (e) { var t = e.target; if (t && t.matches && t.matches('[data-dk="zalozniZdroj"]')) otzUpsObnovit(); });
+document.addEventListener('input', function (e) { var t = e.target; if (t && t.matches && t.matches('[data-dk="zalozniZdroj"]')) otzUpsObnovit(); });
 
 // ═══ /TVORBA DOKUMENTACE ═══
 

@@ -104,7 +104,7 @@ const zpravaOtevritUlozit = async (p) => p.evaluate(async () => {
     rozvZmena('t', () => {}); await dokUlozitOtevreny();
     const uid2 = window.__dokOtevreny.uid;
     const d2 = DOK_TYPY.rozv.cist(dokForm()); d2.otepleni = { okoli55: true, penc: '40' };
-    window.__dokOtevreny.data = d2; await dokUlozitOtevreny();
+    window.__dokOtevreny.data = d2; dokZmena(); await dokUlozitOtevreny();   // dokZmena: od v1.111 se beze změny nic nezapisuje
 
     // starší zpráva LPS s vadami se staršími citacemi
     novaZprava('lps'); await new Promise(r => setTimeout(r, 300));

@@ -645,6 +645,14 @@ const presahy = (p, svg) => p.evaluate(svg => {
       .replace(/,"vetrani":"bez"/g, '');
     A.dbo5b.dok = bezD4(A.dbo5b.dok); B.dbo5b.dok = bezD4(B.dbo5b.dok);
     [A, B].forEach(X => { X.dbo5b.dok = bezVet(X.dbo5b.dok); X.dbo5b.otepl = bezVet(X.dbo5b.otepl); });
+    // protokol oteplovací zkoušky a záložní zdroj (2026-12-07): zaškrtávátko, tlačítka, volba UPS, oddíl a nabídka v Oteplení — záměrně; hlídá test-otz-protokol.js
+    const bezOtz = t => t.replace(/<span class="otz-nabizet"[^>]*><label[\s\S]*?<\/label><\/span>/g, '')
+      .replace(/<button class="rz-dok-tisk2 otz-(tisk|ups)-btn[^>]*>[^<]*<\/button>/g, '')
+      .replace(/<div class="g3"><div class="f span2"><label>Napájeno i ze záložního zdroje \(UPS\)<\/label>[\s\S]*?<\/select><\/div><\/div>/g, '')
+      .replace(/<div class="dk-pozn otz-ups-nab"[^>]*>[\s\S]*?<\/div>/g, '')
+      .replace(/<details[^>]*data-oddil="otzk"[^>]*>[\s\S]*?<\/details>/g, '')
+      .replace(/<div class="otz-nabidka"[\s\S]*?<\/button><\/div>/g, '');
+    [A, B].forEach(X => { X.dbo5b.dok = bezOtz(X.dbo5b.dok); X.dbo5b.otepl = bezOtz(X.dbo5b.otepl); });
     // 2026-11-09: výchozí Inc 0,8 In (oprava čl. 10.10.4.1 e) a tlačítko „Doplnit Pv z knihovny" — záměrně; hlídá test-otepleni-pv.js
     const bezInc = t => t.replace(/<div class="rot-pvk-lista"[^>]*>.*?<\/div>/g, '').replace(/(class="rot-inc"[^>]*?) placeholder="[^"]*"/g, '$1')
       .replace(/(class="rot-inc"[^>]*?) title="[^"]*"/g, '$1').replace(/Prázdné Inc = Ib[^<]*<\/div>/g, '</div>')

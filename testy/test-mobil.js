@@ -882,6 +882,17 @@ function vsechnyStavy(zalozky) {
     await __M.rozv(); rozvZalozkaNastavit('dok'); const o = document.querySelector('[data-oddil="otepleni"]'); o.open = true;
     o.scrollIntoView({ block: 'start' }); await __M.w(100);
   }));
+  add('rozvaděč – oteplení s ventilátorem a protokol oteplovací zkoušky (Dokumenty)', 'Tvorba dokumentace', E(async () => {
+    await __M.rozv(); rozvZalozkaNastavit('dok'); const o = document.querySelector('[data-oddil="otepleni"]'); o.open = true;
+    const v = dokForm().querySelector('[data-dk="otepleni.vetrani"]'); v.value = 'ventilator'; v.dispatchEvent(new Event('change', { bubbles: true }));
+    const z = document.querySelector('[data-oddil="otzk"]'); z.open = true; TD_AKCE.tdOtzMistoPridat(); TD_AKCE.tdOtzOkoliPridat();
+    const r = z.querySelector('.otz-misto .otz-m-pr'); r.checked = true; otzPrubehPrekreslit();
+    z.scrollIntoView({ block: 'start' }); await __M.w(100);
+  }));
+  add('rozvaděč – náhled tisku protokolu oteplovací zkoušky (PDF)', 'Tvorba dokumentace', E(async () => {
+    await __M.rozv(); rozvZalozkaNastavit('dok'); const v = dokForm().querySelector('[data-dk="otepleni.vetrani"]'); v.value = 'ventilator'; v.dispatchEvent(new Event('change', { bubbles: true }));
+    await TD_AKCE.tdROtzTisk(); await __M.w(400);
+  }));
   add('rozvaděč – náhled PDF', 'Tvorba dokumentace', E(async () => { await __M.rozv(); await dokNahled(); await __M.w(400); }));
   add('rozvaděč – přeplněná řada', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); rozvVlozit('v-fa-3-C32', 0, 0); document.getElementById('toast-wrap').innerHTML = '';   // hláška by na telefonu stála nad lištou akcí a zakryla tlačítka vlastností (přeplnění hlásí i pruh v pohledu)

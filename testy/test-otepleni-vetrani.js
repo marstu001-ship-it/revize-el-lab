@@ -2,9 +2,9 @@
 // 0) rozvaděč bez klíče otepleni.vetrani — výpočet, stránka PDF i data jako v předchozí verzi (STARA_PORT);
 // 1) mřížky bez zatržení „Penc udává výrobce…" = výpočet nelze, pole „Oteplení ověřeno" + dokument,
 //    propsání do prohlášení; se zatržením běžný výpočet a pole ověření se neukládají;
-// 2) ventilátor: hlavní výsledek = tepelná bilance V = 3,1 × Q / ΔT, Penc přepočtené na dovolené ΔT
-//    (jen zmenšuje), bez ΔT k Penc / bez Penc se neodečítá; výsledek podle Penc jen šedá informace;
-//    bez průtoku neúplné; PDF; prohlášení bez odkazu na výpočet dle 10.10.4.2;
+// 2) ventilátor: výpočet nelze (ověřit zkouškou / odvozením); tepelná bilance V = 3,1 × Q / ΔT jen jako
+//    šedá pomůcka bez verdiktu (Penc přepočtené na dovolené ΔT, jen zmenšuje; bez ΔT k Penc / bez Penc
+//    se neodečítá); „Oteplení ověřeno" jen zkouškou / odvozením; PDF bez přílohy výpočtu;
 // 3) návrat na „bez větrání" klíče smaže.
 const { chromium } = require('./pw');
 const path = require('path');
@@ -83,66 +83,66 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
   check('mřížky se zatržením: běžný výpočet dle 10.10.4.2, pole ověření schovaná a neuložená', m3.stav === 'nevyhovuje' && m3.ov && m3.o.pencVetrani === true && !('overeno' in m3.o) && !('dokument' in m3.o), JSON.stringify(m3.o));
   check('PDF: oddíl „Větrání skříně – přirozené – větrací mřížky; Penc udává výrobce…"', /Větrání skříně/.test(m3.pdf) && /větrací mřížky; Penc udává výrobce pro skříň s těmito větracími otvory/.test(m3.pdf));
 
-  // ── 2. ventilátor ────────────────────────────────────────────────────
+  // ── 2. ventilátor (od 2026-12-07 druhé kolo: výpočet nelze, bilance jen pomůcka bez verdiktu) ──
   await p.selectOption('[data-dk="otepleni.vetrani"]', 'ventilator'); await w(200);
   await p.evaluate(() => { dk('[data-dk="otepleni.ventilator"]', 'VF-120 s filtrem (vymyšlený)'); dk('[data-dk="otepleni.prutok"]', '20'); dk('[data-dk="otepleni.termostat"]', 'TS-1, sepnutí 35 °C'); });
   await w(200);
-  const v1 = await p.evaluate(() => { const d = cist(), v = rozvOteplVypocet(d), f = dokForm();
-    return { d: d.otepleni, celkem: v.celkem, b: v.bilance, stav: v.stav, stavPenc: v.stavPenc, vys: f.querySelector('#rot-vysledek').innerHTML, vzorec: rotBilanceVzorec(v, v.bilance),
-      info: (f.querySelector('.rot-penc-info') || {}).textContent || '', infoBarva: f.querySelector('.rot-penc-info') ? getComputedStyle(f.querySelector('.rot-penc-info')).color : '',
-      hlavni: f.querySelector('#rot-vysledek .rot-vys').textContent }; });
+  const v1 = await p.evaluate(() => { const d = cist(), v = rozvOteplVypocet(d), f = dokForm(), pom = f.querySelector('#rot-vysledek .rot-pomucka');
+    return { d: d.otepleni, celkem: v.celkem, b: v.pomucka, stav: v.stav, nv: v.nelzeVentilator, bil: 'bilance' in v, vys: f.querySelector('#rot-vysledek').innerHTML, vzorec: rotBilanceVzorec(v, v.pomucka),
+      hlavni: f.querySelector('#rot-vysledek .rot-vys').textContent, hlTr: f.querySelector('#rot-vysledek .rot-vys').className,
+      pom: pom ? pom.textContent : '', pomBarva: pom ? getComputedStyle(pom).color : '' }; });
   const pencBil = 18 * 20 / 35, Q = v1.celkem - pencBil, potreba = 3.1 * Q / 20;
-  check('Penc přepočtené na dovolené ΔT: 18 × 20 / 35', blizko(v1.b.pencBil, pencBil) && v1.b.pencPrepocet === true, v1.b.pencBil);
-  check('Q = celkem − Penc_ΔT, V = 3,1 × Q / 20 K', blizko(v1.b.Q, Q) && blizko(v1.b.potreba, potreba), v1.b.Q + ' / ' + v1.b.potreba);
+  check('pomůcka: Penc přepočtené na dovolené ΔT: 18 × 20 / 35', blizko(v1.b.pencBil, pencBil) && v1.b.pencPrepocet === true, v1.b.pencBil);
+  check('pomůcka: Q = celkem − Penc_ΔT, V = 3,1 × Q / 20 K', blizko(v1.b.Q, Q) && blizko(v1.b.potreba, potreba), v1.b.Q + ' / ' + v1.b.potreba);
   check('vzorec ukazuje „Penc 18 W při 35 K → 10,3 W při 20 K"', v1.vzorec.indexOf('Penc 18 W při 35 K → 10,3 W při 20 K') !== -1, v1.vzorec);
-  check('hlavní výsledek = bilance „průtok vyhovuje (potřeba … m³/h, ventilátor 20 m³/h)"', v1.stav === 'vyhovuje' && /✓ Nucené větrání: průtok vyhovuje \(potřeba .* m³\/h, ventilátor 20 m³\/h\)/.test(v1.hlavni), v1.hlavni);
-  check('výsledek podle Penc jen šedá informace „Uzavřená skříň bez větrání: nevyhovuje (překročeno o …) – větrání je nutné"',
-    v1.stavPenc === 'nevyhovuje' && /^Uzavřená skříň bez větrání: nevyhovuje \(překročeno o .* W\) – větrání je nutné$/.test(v1.info) && !/rot-chyba|rot-ok/.test(v1.vys.split('rot-penc-info')[1] || '') && v1.infoBarva !== 'rgb(154, 29, 16)', v1.info + ' / ' + v1.infoBarva);
+  check('ventilátor: stav „nelze" s textem „S nuceným větráním nelze oteplení ověřit výpočtem – ověřte oteplovací zkouškou (čl. 10.10.2), případně odvozením od výrobce systému (čl. 10.10.3)."',
+    v1.stav === 'nelze' && v1.nv === true && !v1.bil && v1.hlavni.indexOf('S nuceným větráním nelze oteplení ověřit výpočtem – ověřte oteplovací zkouškou (čl. 10.10.2), případně odvozením od výrobce systému (čl. 10.10.3).') === 0 && /rot-nelze/.test(v1.hlTr), v1.hlavni);
+  check('bez verdiktu: žádné ✓ / ✗, „vyhovuje" ani „nevyhovuje", žádné rot-ok / rot-chyba', !/rot-ok|rot-chyba|✓|✗|vyhovuje/.test(v1.vys), v1.vys.slice(0, 200));
+  check('pomůcka šedě „Pomůcka pro výběr ventilátoru (není ověření)" s potřebným průtokem', /^Pomůcka pro výběr ventilátoru \(není ověření\)/.test(v1.pom) && /Potřebný průtok ≈ .* m³\/h, zvolený ventilátor s filtrem 20 m³\/h/.test(v1.pom) && v1.pomBarva !== 'rgb(154, 29, 16)', v1.pom);
   check('poznámka „Inženýrská tepelná bilance … není metodou ověření dle ČSN EN 61439-1 čl. 10.10"', v1.vys.indexOf('Inženýrská tepelná bilance podle katalogů výrobců (nadmořská výška do 100 m), není metodou ověření dle ČSN EN 61439-1 čl. 10.10.') !== -1);
   check('uloží vetrani, ventilator, prutok, termostat', v1.d.vetrani === 'ventilator' && v1.d.ventilator && v1.d.prutok === '20' && v1.d.termostat && !('pencVetrani' in v1.d), JSON.stringify(v1.d));
-  // malý průtok
+  // malý průtok — pořád žádný verdikt
   await p.evaluate(() => dk('[data-dk="otepleni.prutok"]', '2')); await w(150);
-  const v2 = await p.evaluate(() => { const v = rozvOteplVypocet(cist()); return { stav: v.stav, t: dokForm().querySelector('#rot-vysledek .rot-vys').textContent }; });
-  check('průtok 2 m³/h: hlavní výsledek nevyhovuje', v2.stav === 'nevyhovuje' && /✗ Nucené větrání: průtok nevyhovuje/.test(v2.t), v2.t);
+  const v2 = await p.evaluate(() => { const v = rozvOteplVypocet(cist()); return { stav: v.stav, t: dokForm().querySelector('#rot-vysledek').textContent }; });
+  check('průtok 2 m³/h: pořád „nelze", pomůcka bez verdiktu (jen čísla)', v2.stav === 'nelze' && /zvolený ventilátor s filtrem 2 m³\/h/.test(v2.t) && !/vyhovuje/.test(v2.t), v2.t);
   // ΔT k Penc ≥ dovolené → bez přepočtu
   await p.evaluate(() => { dk('[data-dk="otepleni.prutok"]', '20'); dk('[data-dk="otepleni.dt"]', '15'); }); await w(150);
-  const v3 = await p.evaluate(() => { const v = rozvOteplVypocet(cist()); return { b: v.bilance, vz: rotBilanceVzorec(v, v.bilance) }; });
+  const v3 = await p.evaluate(() => { const v = rozvOteplVypocet(cist()); return { b: v.pomucka, vz: rotBilanceVzorec(v, v.pomucka) }; });
   check('ΔT k Penc 15 K, dovolené 20 K → Penc beze změny (jen zmenšuje)', v3.b.pencBil === 18 && !v3.b.pencPrepocet && v3.vz.indexOf('− Penc 18 W =') !== -1, v3.vz);
   // bez ΔT k Penc → Penc se neodečítá
   await p.evaluate(() => dk('[data-dk="otepleni.dt"]', '')); await w(150);
-  const v4 = await p.evaluate(() => { const v = rozvOteplVypocet(cist()); return { dt: v.dt, b: v.bilance, celkem: v.celkem, stav: v.stav, vz: rotBilanceVzorec(v, v.bilance) }; });
-  check('bez ΔT k Penc: Penc do bilance nejde, Q = celé ztráty', v4.dt === '' && !v4.b.pencOdecten && blizko(v4.b.Q, v4.celkem) && v4.stav !== 'neuplne' && /ΔT, pro které výrobce udává Penc, nezadáno – Penc se neodečítá, na stranu bezpečnosti/.test(v4.vz), v4.vz);
+  const v4 = await p.evaluate(() => { const v = rozvOteplVypocet(cist()); return { dt: v.dt, b: v.pomucka, celkem: v.celkem, stav: v.stav, vz: rotBilanceVzorec(v, v.pomucka) }; });
+  check('bez ΔT k Penc: Penc do pomůcky nejde, Q = celé ztráty', v4.dt === '' && !v4.b.pencOdecten && blizko(v4.b.Q, v4.celkem) && v4.stav === 'nelze' && /ΔT, pro které výrobce udává Penc, nezadáno – Penc se neodečítá, na stranu bezpečnosti/.test(v4.vz), v4.vz);
   // bez Penc
   await p.evaluate(() => { dk('[data-dk="otepleni.dt"]', '35'); dk('[data-dk="otepleni.penc"]', ''); }); await w(150);
-  const v5 = await p.evaluate(() => { const v = rozvOteplVypocet(cist()); return { penc: v.penc, b: v.bilance, celkem: v.celkem, stav: v.stav, info: !!dokForm().querySelector('.rot-penc-info') }; });
-  check('bez Penc: bilance s celými ztrátami, výsledek vydán, žádná informace podle Penc', v5.penc === '' && blizko(v5.b.Q, v5.celkem) && v5.stav === 'vyhovuje' && !v5.info, JSON.stringify({ s: v5.stav, i: v5.info }));
+  const v5 = await p.evaluate(() => { const v = rozvOteplVypocet(cist()); return { penc: v.penc, b: v.pomucka, celkem: v.celkem, stav: v.stav, info: !!dokForm().querySelector('.rot-penc-info') }; });
+  check('bez Penc: pomůcka s celými ztrátami, stav „nelze", žádná informace podle Penc', v5.penc === '' && blizko(v5.b.Q, v5.celkem) && v5.stav === 'nelze' && !v5.info, JSON.stringify({ s: v5.stav, i: v5.info }));
   // bez průtoku
   await p.evaluate(() => { dk('[data-dk="otepleni.penc"]', '18'); dk('[data-dk="otepleni.prutok"]', ''); }); await w(150);
-  const v6 = await p.evaluate(() => { const v = rozvOteplVypocet(cist()); return { stav: v.stav, ch: v.chybi, t: dokForm().querySelector('#rot-vysledek .rot-vys').textContent }; });
-  check('bez průtoku: neúplné, chybí průtok ventilátoru s filtrem', v6.stav === 'neuplne' && v6.ch.some(t => /průtok ventilátoru/.test(t)) && /Neúplné/.test(v6.t), v6.t);
-  // PDF a prohlášení
+  const v6 = await p.evaluate(() => { const v = rozvOteplVypocet(cist()); return { stav: v.stav, t: dokForm().querySelector('#rot-vysledek').textContent }; });
+  check('bez průtoku: „nelze" (ne „neúplné"), pomůcka jen s potřebným průtokem', v6.stav === 'nelze' && /Potřebný průtok ≈/.test(v6.t) && !/zvolený ventilátor/.test(v6.t) && !/Neúplné/.test(v6.t), v6.t);
   await p.evaluate(() => dk('[data-dk="otepleni.prutok"]', '20')); await w(150);
-  // volby „Oteplení ověřeno" i u ventilátoru, navíc „posouzeno tepelnou bilancí" (pole z mřížek nejdřív vyprázdnit)
+  // „Oteplení ověřeno" u ventilátoru: jen zkouškou / odvozením, volba „bilance" se nenabízí
   await p.evaluate(() => { dk('.rot-vet-ov [data-dk="otepleni.overeno"]', ''); dk('.rot-vet-ov [data-dk="otepleni.dokument"]', ''); }); await w(150);
   const ov = await p.evaluate(() => { const f = dokForm(), d = cist(), B = rozvPdfProhlaseni(d, rozvDokEff(d)).map(q => q.html || '').join('');
-    return { vid: !f.querySelector('.rot-vet-ov').hidden, bil: !f.querySelector('.rot-vet-ov option[value="bilance"]').hidden, pr: B }; });
-  check('ventilátor: pole „Oteplení ověřeno" + „Dokument" vidět, s volbou „posouzeno tepelnou bilancí"', ov.vid && ov.bil);
-  check('ventilátor bez volby: prohlášení o oteplení nic nepíše (jako jiné neověřené)', !/oteplení (ověřeno|posouzeno)|ověření oteplení/.test(ov.pr));
-  await p.evaluate(() => { dk('.rot-vet-ov [data-dk="otepleni.overeno"]', 'bilance'); dk('.rot-vet-ov [data-dk="otepleni.dokument"]', 'Výpočet TB-3'); }); await w(150);
-  const ov2 = await p.evaluate(() => { const d = cist(); return { o: d.otepleni, pr: rozvPdfProhlaseni(d, rozvDokEff(d)).map(q => q.html || '').join('') }; });
-  check('volba bilance: uloží se a prohlášení píše „posouzeno tepelnou bilancí … (není metoda ověření dle čl. 10.10) (Výpočet TB-3)"',
-    ov2.o.overeno === 'bilance' && /oteplení posouzeno tepelnou bilancí s nuceným větráním \(není metoda ověření dle čl\. 10\.10\) \(Výpočet TB-3\)/.test(ov2.pr) && !/ověřeno zkouškou/.test(ov2.pr), JSON.stringify(ov2.o));
-  await p.evaluate(() => dk('.rot-vet-ov [data-dk="otepleni.overeno"]', 'zkouska')); await w(150);
-  const ov3 = await p.evaluate(() => { const d = cist(); return rozvPdfProhlaseni(d, rozvDokEff(d)).map(q => q.html || '').join(''); });
-  check('volba zkouškou u ventilátoru: prohlášení „oteplení ověřeno zkouškou (Výpočet TB-3)"', /oteplení ověřeno zkouškou \(Výpočet TB-3\)/.test(ov3) && !/tepelnou bilancí/.test(ov3));
+    return { vid: !f.querySelector('.rot-vet-ov').hidden, bil: !!f.querySelector('.rot-vet-ov option[value="bilance"]'), volby: Array.from(f.querySelectorAll('.rot-vet-ov [data-dk="otepleni.overeno"] option')).map(o => o.value).join(','), pr: B }; });
+  check('ventilátor: pole „Oteplení ověřeno" + „Dokument" vidět, volby jen zkouškou / odvozením (bilance zrušena)', ov.vid && !ov.bil && ov.volby === ',zkouska,odvozeni', ov.volby);
+  check('ventilátor bez volby: prohlášení o oteplení nic nepíše', !/oteplení (ověřeno|posouzeno)|ověření oteplení/.test(ov.pr));
+  // rozvaděč s dřív uloženou volbou „bilance": nabízí se jen jako zrušená, do prohlášení nic
+  const ov2 = await p.evaluate(() => { const d = cist(); d.otepleni.overeno = 'bilance'; d.otepleni.dokument = 'Výpočet TB-3';
+    const h = rozvOteplHtml(d); return { opt: /<option value="bilance" selected>posouzeno tepelnou bilancí – zrušená volba/.test(h), po: pscOteplOvereno(d), pr: rozvPdfProhlaseni(d, rozvDokEff(d)).map(q => q.html || '').join('') }; });
+  check('starší volba „bilance": ukáže se jako zrušená (data se nemění), prohlášení o bilanci nic nepíše', ov2.opt && ov2.po === '' && !/tepelnou bilancí|oteplení ověřeno/.test(ov2.pr), ov2.po);
+  await p.evaluate(() => { dk('.rot-vet-ov [data-dk="otepleni.overeno"]', 'zkouska'); dk('.rot-vet-ov [data-dk="otepleni.dokument"]', 'Protokol OZ-1'); }); await w(150);
+  const ov3 = await p.evaluate(() => { const d = cist(); return { o: d.otepleni, pr: rozvPdfProhlaseni(d, rozvDokEff(d)).map(q => q.html || '').join('') }; });
+  check('volba zkouškou u ventilátoru: uloží se, prohlášení „oteplení ověřeno zkouškou (Protokol OZ-1)"', ov3.o.overeno === 'zkouska' && /oteplení ověřeno zkouškou \(Protokol OZ-1\)/.test(ov3.pr) && !/tepelnou bilancí/.test(ov3.pr), JSON.stringify(ov3.o));
+  await p.evaluate(() => dk('.rot-vet-ov [data-dk="otepleni.overeno"]', 'odvozeni')); await w(150);
+  const ov4 = await p.evaluate(() => { const d = cist(); return rozvPdfProhlaseni(d, rozvDokEff(d)).map(q => q.html || '').join(''); });
+  check('volba odvozením: prohlášení „oteplení ověřeno odvozením od ověřeného referenčního návrhu výrobce systému"', /oteplení ověřeno odvozením od ověřeného referenčního návrhu výrobce systému \(Protokol OZ-1\)/.test(ov4));
   await p.evaluate(() => { dk('.rot-vet-ov [data-dk="otepleni.overeno"]', ''); dk('.rot-vet-ov [data-dk="otepleni.dokument"]', ''); }); await w(150);
-  const pdf = await p.evaluate(() => { const d = cist(); return { o: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join(''), pr: rozvPdfProhlaseni(d, rozvDokEff(d)).map(q => q.html || '').join(''),
-    pril: rozvOteplPriloha(d) }; });
-  check('PDF: Větrání skříně, ventilátor, termostat, bilance s přepočtem Penc, poznámka',
-    /Větrání skříně/.test(pdf.o) && /VF-120 s filtrem/.test(pdf.o) && /TS-1, sepnutí 35 °C/.test(pdf.o) && pdf.o.indexOf('Penc 18 W při 35 K → 10,3 W při 20 K') !== -1 && /není metodou ověření dle ČSN EN 61439-1 čl\. 10\.10/.test(pdf.o));
-  check('PDF: hlavní výsledek „Nucené větrání: průtok vyhovuje", Penc jen jako informace (žádné „VYHOVUJE/NEVYHOVUJE — ΣPv")',
-    /Nucené větrání: průtok vyhovuje/.test(pdf.o) && /Uzavřená skříň bez větrání \(informace\)/.test(pdf.o) && !/(NE)?VYHOVUJE — ΣPv/.test(pdf.o));
-  check('příloha jde do PDF (vyhovuje), prohlášení neodkazuje na výpočet dle 10.10.4.2', pdf.pril === true && !/ověření oteplení výpočtem dle čl\. 10\.10\.4\.2/.test(pdf.pr));
+  const pdf = await p.evaluate(() => { const d = cist(); return { pr: rozvPdfProhlaseni(d, rozvDokEff(d)).map(q => q.html || '').join(''), pril: rozvOteplPriloha(d), zatrh: rozvOteplZatrh(d), odkaz: rozvOteplOdkaz(d),
+    vse: DOK_TYPY.rozv.pdf(d).map(q => q.html || q.cela || '').join('') }; });
+  check('PDF: stránka „Ověření oteplení výpočtem" nejde, zaškrtávátko přílohy se nenabízí', pdf.pril === false && pdf.zatrh === '' && !/OVĚŘENÍ OTEPLENÍ VÝPOČTEM/.test(pdf.vse));
+  check('prohlášení neodkazuje na výpočet dle 10.10.4.2, PDF bez verdiktu bilance', !pdf.odkaz && !/ověření oteplení výpočtem dle čl\. 10\.10\.4\.2/.test(pdf.pr) && !/Nucené větrání: průtok/.test(pdf.vse));
 
   // ── 3. zpět na bez větrání ───────────────────────────────────────────
   await p.selectOption('[data-dk="otepleni.vetrani"]', 'bez'); await w(150);
@@ -152,8 +152,8 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
   // mřížky bez zatržení: volba „bilance" se nenabízí a neuloží
   await p.selectOption('[data-dk="otepleni.vetrani"]', 'mrizky'); await w(150);
   await p.uncheck('[data-dk="otepleni.pencVetrani"]'); await w(150);
-  const mb = await p.evaluate(() => ({ h: dokForm().querySelector('.rot-vet-ov option[value="bilance"]').hidden, v: !dokForm().querySelector('.rot-vet-ov').hidden }));
-  check('mřížky bez zatržení: volba „posouzeno tepelnou bilancí" schovaná', mb.h && mb.v);
+  const mb = await p.evaluate(() => ({ h: !dokForm().querySelector('.rot-vet-ov option[value="bilance"]'), v: !dokForm().querySelector('.rot-vet-ov').hidden }));
+  check('mřížky bez zatržení: volba „posouzeno tepelnou bilancí" se nenabízí', mb.h && mb.v);
   await p.selectOption('[data-dk="otepleni.vetrani"]', 'bez'); await w(150);
 
   // ── 4. PSC ───────────────────────────────────────────────────────────
@@ -169,13 +169,13 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
     // UI: Dokumenty PSC s jedním polem mají volbu větrání
     rozvZalozkaNastavit('dok'); const od = document.querySelector('[data-oddil="otepleni"]'); if (od) od.open = true;
     const sel = !!dokForm().querySelector('[data-dk="otepleni.vetrani"]');
-    return { vb: [vb.stav, vb.penc], vf: { stav: vf.stav, penc: vf.penc, pencBil: vf.bilance && vf.bilance.pencBil, Q: vf.bilance && vf.bilance.Q, celkem: vf.celkem, info: vf.stavPenc },
-      vm0: [vm0.stav, !!vm0.nelzeVetrani], vm1: [vm1.stav, vm1.stav === vb.stav, Math.abs(vm1.celkem - vb.celkem) < 1e-9], v2: [v2.stav, !!v2.bilance, !!v2.nelzeVetrani], sel };
+    return { vb: [vb.stav, vb.penc], vf: { stav: vf.stav, penc: vf.penc, pencBil: vf.pomucka && vf.pomucka.pencBil, Q: vf.pomucka && vf.pomucka.Q, celkem: vf.celkem, nv: vf.nelzeVentilator, info: vf.stavPenc },
+      vm0: [vm0.stav, !!vm0.nelzeVetrani], vm1: [vm1.stav, vm1.stav === vb.stav, Math.abs(vm1.celkem - vb.celkem) < 1e-9], v2: [v2.stav, !!v2.pomucka, !!v2.nelzeVetrani], sel };
   });
-  check('PSC jedno pole: ventilátor — Penc 150 W z pole přepočtené na 20 K (×20/35), hlavní výsledek z bilance, Penc jen informace',
-    psc.vf.penc === 150 && blizko(psc.vf.pencBil, 150 * 20 / 35) && blizko(psc.vf.Q, Math.max(0, psc.vf.celkem - 150 * 20 / 35)) && psc.vf.stav === 'vyhovuje' && psc.vf.info === 'vyhovuje', JSON.stringify(psc.vf));
+  check('PSC jedno pole: ventilátor — „nelze", pomůcka s Penc 150 W z pole přepočteným na 20 K (×20/35), bez verdiktu',
+    psc.vf.penc === 150 && blizko(psc.vf.pencBil, 150 * 20 / 35) && blizko(psc.vf.Q, Math.max(0, psc.vf.celkem - 150 * 20 / 35)) && psc.vf.stav === 'nelze' && psc.vf.nv === true && psc.vf.info === undefined, JSON.stringify(psc.vf));
   check('PSC jedno pole: mřížky bez zatržení = nelze (mřížky), se zatržením výpočet jako bez větrání', psc.vm0[0] === 'nelze' && psc.vm0[1] && psc.vm1[1] && psc.vm1[2] && psc.vb[1] === 150, JSON.stringify(psc));
-  check('PSC se 2 poli + ventilátor: pořád „nelze", žádná bilance', psc.v2[0] === 'nelze' && !psc.v2[1] && !psc.v2[2], JSON.stringify(psc.v2));
+  check('PSC se 2 poli + ventilátor: pořád „nelze", žádná pomůcka', psc.v2[0] === 'nelze' && !psc.v2[1] && !psc.v2[2], JSON.stringify(psc.v2));
   check('PSC jedno pole: v Dokumentech je volba „Větrání skříně"', psc.sel);
 
   // ── 5. zásuvková skříň ───────────────────────────────────────────────
@@ -195,8 +195,8 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
   await ps2.close();
   const zsv = await p.evaluate(() => { __rz.rady.forEach(r => r.prvky.forEach(x => { x.p.pv = 2; })); dokZmena();
     const d = cist(); d.otepleni = Object.assign({}, d.otepleni, { tmax: '55', vetrani: 'ventilator', prutok: '30', ventilator: 'VF-1' }); const v = rozvOteplVypocet(d);
-    return { stav: v.stav, ch: v.chybi, penc: v.penc, Q: v.bilance && v.bilance.Q, celkem: v.celkem, pr: v.bilance && v.bilance.potreba }; });
-  check('ZS ventilátor: bilance s celými ztrátami (skříň bez Penc), výsledek vydán', zsv.penc === '' && blizko(zsv.Q, zsv.celkem) && (zsv.stav === 'vyhovuje' || zsv.stav === 'nevyhovuje') && blizko(zsv.pr, 3.1 * zsv.celkem / 20), JSON.stringify(zsv));
+    return { stav: v.stav, ch: v.chybi, penc: v.penc, Q: v.pomucka && v.pomucka.Q, celkem: v.celkem, pr: v.pomucka && v.pomucka.potreba }; });
+  check('ZS ventilátor: „nelze", pomůcka s celými ztrátami (skříň bez Penc), bez verdiktu', zsv.penc === '' && blizko(zsv.Q, zsv.celkem) && zsv.stav === 'nelze' && blizko(zsv.pr, 3.1 * zsv.celkem / 20), JSON.stringify(zsv));
 
   check('bez chyb na stránce', !err.length, err.join(' | '));
   await b.close();

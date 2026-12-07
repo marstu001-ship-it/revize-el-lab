@@ -2361,14 +2361,41 @@ volba `otepleni.vetrani` — **chybí = bez větrání, výpočet i PDF beze zm�
   výrobce pro skříň s těmito větracími otvory"); bez něj stav `nelze` (`nelzeVetrani`, text `ROT_MRIZKY_NELZE`)
   a stejná pole jako u PSC — **„Oteplení ověřeno" + „Dokument výrobce systému / protokol zkoušky"**
   (`otepleni.overeno`, `.dokument`), propsání do prohlášení bod 7 přes `pscOteplOvereno`. Příloha do PDF nejde.
-- **Ventilátor** (`ventilator`): typ, **průtok s filtrem m³/h (povinný)**, termostat. **Hlavní výsledek =
-  tepelná bilance** `rotBilance`: V = 3,1 × Q / ΔT, ΔT = dovolené oteplení (tmax − okolí), Q = celkem − Penc_ΔT,
-  **Penc_ΔT = Penc × ΔT / ΔT_Penc (`r.dt`), jen zmenšuje**; bez ΔT k Penc nebo bez Penc se neodečítá nic
-  (na stranu bezpečnosti, vzorec to řekne). Výsledek podle Penc jen šedá informace `rotPencInfo` („Uzavřená skříň
-  bez větrání: …"), i v PDF. Vždy poznámka `ROT_BILANCE_POZN` (není metoda ověření dle čl. 10.10). Bez průtoku
-  nebo ΔT neúplné. Prohlášení na výpočet dle 10.10.4.2 neodkazuje (`rozvOteplOdkaz` bez bilance).
+- **Ventilátor** (`ventilator`, druhé kolo 2026-12-07): **výpočet dle normy nejde** — stav `nelze`
+  (`nelzeVetrani`, `nelzeVentilator`) s textem `ROT_VENT_NELZE` („S nuceným větráním nelze oteplení ověřit výpočtem
+  – ověřte oteplovací zkouškou (čl. 10.10.2), případně odvozením od výrobce systému (čl. 10.10.3).") a pole
+  „Oteplení ověřeno" (zkouškou / odvozením) + dokument. **Tepelná bilance jen šedá pomůcka bez verdiktu**
+  (`r.pomucka` = `rotBilance`, `rotPomuckaHtml` / `rotPomuckaText`: potřebný průtok V = 3,1 × Q / ΔT, Penc_ΔT = Penc ×
+  ΔT / ΔT_Penc jen zmenšuje, bez ΔT k Penc / bez Penc se neodečítá; poznámka `ROT_BILANCE_POZN`), do PDF jen jako
+  informace v protokolu oteplovací zkoušky. Volba „posouzeno tepelnou bilancí" zrušená — nabízí se jen, dokud ji
+  rozvaděč má uloženou (data se otevřením nemění), do prohlášení nic (`pscOteplOvereno`). Příloha výpočtu do PDF nejde.
 - Klíče se ukládají jen vyplněné a jen pro zvolený režim (`rozvOteplCistNavic`). Popisek pevných ztrát:
-  „UPS, IT zařízení… — údaj výrobce nebo změřený příkon". Test: `testy/test-otepleni-vetrani.js` (41).
+  „UPS, IT zařízení… — údaj výrobce nebo změřený příkon". Test: `testy/test-otepleni-vetrani.js` (46).
+
+**Protokol oteplovací zkoušky** (2026-12-07, blok „ROZVADĚČ — PROTOKOL OTEPLOVACÍ ZKOUŠKY", DBO, PSC, ZS).
+Nabízí se (`otzNabidnout`), když výpočet nelze, technik zvolí „ověřeno zkouškou", nebo už protokol data má:
+oddíl „🌡 Protokol oteplovací zkoušky" v Dokumentech, zaškrtávátko `dokVyber.otZk` (jen zaškrtnuté) a „🌡 Tisk
+protokolu zkoušky" (`tdROtzTisk`, `__otzSam`). **Meze zadává technik** (číslo, K nebo °C, zdroj meze) — z norem nic.
+- Data `d.otZk` jen vyplněné (`otzCist`): cislo / misto / zkousel / vyrobce **odvozené** (`data-odv`: OZ-výr. č.,
+  místo rozvaděče, zpracovatel nebo jméno z profilu, výrobce z hlavičky nebo profilu — u `bezProfilu` prázdné),
+  datum, pristroje [{nazev, vyrCislo, kalibrace, platnost}] (z profilu i ručně), dvere, poloha, doba, ustaleni,
+  obvody {uid: {i, pozn}}, zarizeni {uid: pozn}, okoli [°C], maxOkoli, mista [{u, druh, popis, t, mezTyp, mez, zdroj,
+  prubeh}], prubeh [{cas, h: {u: °C}}], zaver.
+- Obvody (`otzObvody`): vyhlášené Inc (ručně / Ib / 0,8 In jako oteplení), RDF; náznak zkušebního proudu = Inc × RDF.
+  Vnitřní zařízení se ztrátami (`otzZarizeni`): TR, ZD, JINE a UPS v názvu / typu. Větrání se převezme z Oteplení.
+- Výpočty (`otzMistoVyp`): průměr okolí; oteplení = T − průměr; při max. okolí = oteplení + nejvyšší okolní teplota
+  (`maxOkoli`, prázdné = teplota okolí z Oteplení, výchozí 35 °C, nápověda k mezím UPS); mez v K s oteplením, mez v °C
+  s naměřenou i přepočtenou teplotou. Závěr = návrh programu (`otzVysledek`) + text technika.
+- Vyplněný protokol (`otzVyplneny`: okolní teplota a aspoň jedno naměřené místo) a prázdné „Oteplení ověřeno" i dokument →
+  v Oteplení nabídka `#otz-nabidka` „Použít: oteplení ověřeno zkouškou + protokol" (jen nabídka, ZPĚT; ručně zadané nepřepíše).
+- PDF (`otzBloky`) jako samostatná příloha na konci dokumentace, jen zaškrtnutý a vyplněný.
+- **Záložní zdroj (UPS)**: `d.zalozniZdroj` = 'ano' / 'ne' (chybí = automaticky podle „UPS" / „záložní zdroj" v názvu,
+  typu, vývodu nebo poznámce přístroje, `otzUps`). Pak „⚠ Tisk štítku UPS" (arch 10 × 90 × 45 mm „POZOR – napájeno
+  i ze záložního zdroje (UPS)") a poznámka o odpojení přívodu i UPS za technickými údaji v PDF (`rozvPdfTech`,
+  `pscPdfTech`). „ne" potlačí obojí. Data se nemění; poznámka v PDF se objeví i u dřívějšího rozvaděče s UPS v názvu.
+Test: `testy/test-otz-protokol.js` (41 — starý rozvaděč data i celé PDF proti předchozí verzi, ventilátor, výpočty,
+✓/✗, Inc × RDF, profil, nabídka, PDF, tisk, UPS auto/ano/ne, PSC 1 a 2 pole, ZS). V `test-mobil.js` stavy
+„rozvaděč – oteplení s ventilátorem a protokol oteplovací zkoušky" a „…náhled tisku protokolu oteplovací zkoušky".
 
 **Penc skříně z knihovny** (2026-11-09, týž dialog): řádek **„Skříň – Penc"**
 (u PSC „Pole – Penc") jen když skříň / první pole nemá Penc a technik ho
