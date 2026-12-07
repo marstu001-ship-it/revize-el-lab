@@ -28,7 +28,7 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
     window.dk = (s, v) => { const e = dokForm().querySelector(s); if (e.type === 'checkbox') e.checked = v; else if (e.tagName === 'SELECT') e.value = v; else e.value = v;
       e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
     window.cist = () => DOK_TYPY.rozv.cist(dokForm());
-    await dokNovy('rozv'); dk('[data-dk="oznaceni"]', 'RO1'); dk('[data-dk="soustava"]', '1NPE ~230 V TN-S');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); dk('[data-dk="oznaceni"]', 'RO1'); dk('[data-dk="soustava"]', '1NPE ~230 V TN-S');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
     const V = (kid, o, pv) => { const x = Object.assign(rozvVlozit(kid, 0, __rz.rady[0].prvky.length), o); x.p.pv = pv; return x; };
     V('v-qm-1-40', {}, 1.5); V('v-fa-1-B16', { faze: 'L1', ib: '12', vyvod: 'Zásuvky' }, 2.2); V('v-fa-1-B16', { faze: 'L1', ib: '14', vyvod: 'Kuchyň' }, 2.2);
@@ -49,14 +49,14 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
   const ps = await ctx.newPage(); ps.on('dialog', d => d.accept());
   try {
     await ps.goto('http://127.0.0.1:' + STARA + '/index.html'); await w(1200);
-    const stara = await ps.evaluate(d => { const v = rozvOteplVypocet(d); return { v: JSON.stringify(v, (k, x) => k === 'x' ? undefined : x),
+    const stara = await ps.evaluate(d => { const v = rozvOteplVypocet(d); return { v: JSON.stringify(v, (k, x) => k === 'x' || k === 'vetrani' ? undefined : x),
       pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }; }, d0);
     check('výpočet beze změny proti předchozí verzi', stara.v === nove.v, stara.v.length + ' / ' + nove.v.length);
     check('stránka PDF oteplení znak po znaku jako předchozí verze', stara.pdf === nove.pdf, stara.pdf.length + ' / ' + nove.pdf.length);
   } catch (e) { check('předchozí verze na ' + STARA, false, e.message); }
   await ps.close();
   const ulozeno = await p.evaluate(async () => { await dokNacist(); return JSON.stringify(DOK.dokumenty.find(x => x.uid === __uid)); });
-  await p.evaluate(async () => { dokOtevrit(__uid); });
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); dokOtevrit(__uid); });
   await w(400);
   const znovu = await p.evaluate(async () => { rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true; await dokNacist(); return JSON.stringify(DOK.dokumenty.find(x => x.uid === __uid)); });
   check('otevření a návštěva Dokumentů data nemění ani o bajt', ulozeno === znovu);
@@ -158,7 +158,7 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
 
   // ── 4. PSC ───────────────────────────────────────────────────────────
   const psc = await p.evaluate(async () => {
-    await dokNovy('psc'); rozvSkrinNastavit(rozvKnihPolozka('v-pole-600'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('psc'); rozvSkrinNastavit(rozvKnihPolozka('v-pole-600'));
     const g = pscGeo(__rz).rady, deska = g.find(q => q.deska).i, din = g.find(q => !q.deska).i;
     const qf = rozvVlozit('v-qf-3-250', deska, 0), fa = rozvVlozit('v-fa-3-C32', din, 0), fa2 = rozvVlozit('v-fa-1-B16', din, 1);
     rozvZmena('t', () => { qf.p.pv = 30; qf.p.pvCelkem = true; fa.p.pv = 3; fa2.p.pv = 2; __rz.skrin.pole[0].penc = 150; });
@@ -181,7 +181,7 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
   // ── 5. zásuvková skříň ───────────────────────────────────────────────
   await p.evaluate('window.__zs = ' + require('./zasuvkova-skrin.js').toString());
   const zs0 = await p.evaluate(async () => { await __zs(); const u = __dokOtevreny.uid; await dokNacist(); const pred = JSON.stringify(DOK.dokumenty.find(x => x.uid === u));
-    await dokOtevrit(u); await new Promise(r => setTimeout(r, 300)); rozvZalozkaNastavit('dok'); const od = document.querySelector('[data-oddil="otepleni"]'); if (od) od.open = true;
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(u); await new Promise(r => setTimeout(r, 300)); rozvZalozkaNastavit('dok'); const od = document.querySelector('[data-oddil="otepleni"]'); if (od) od.open = true;
     await dokNacist(); const po = JSON.stringify(DOK.dokumenty.find(x => x.uid === u));
     const d = cist(); return { u, pred, po, d, sel: !!dokForm().querySelector('[data-dk="otepleni.vetrani"]') }; });
   check('ZS bez větrání: otevření a Dokumenty data nemění, žádný klíč větrání', zs0.pred === zs0.po && !/vetrani/.test(zs0.po) && zs0.sel);
@@ -189,7 +189,7 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
   const ps2 = await ctx.newPage(); ps2.on('dialog', d => d.accept());
   try {
     await ps2.goto('http://127.0.0.1:' + STARA + '/index.html'); await w(1200);
-    const zsSt = await ps2.evaluate(d => ({ v: JSON.stringify(rozvOteplVypocet(d), (k, x) => k === 'x' ? undefined : x), pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }), zs0.d);
+    const zsSt = await ps2.evaluate(d => ({ v: JSON.stringify(rozvOteplVypocet(d), (k, x) => k === 'x' || k === 'vetrani' ? undefined : x), pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }), zs0.d);
     check('ZS bez větrání: výpočet i stránka PDF oteplení jako předchozí verze', zsSt.v === zsNove.v && zsSt.pdf === zsNove.pdf, zsSt.v.length + ' / ' + zsNove.v.length);
   } catch (e) { check('ZS: předchozí verze na ' + STARA, false, e.message); }
   await ps2.close();

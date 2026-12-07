@@ -174,7 +174,7 @@ async function snimek(p) {
       const videl = JSON.stringify(DOK);
       dokOtevritSeznam();
       const seznam = document.getElementById('dok-seznam').innerText;
-      await dokNovy('pouvv');
+      if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('pouvv');
       const cislo = dokForm().querySelector('[data-dk="cislo"]').value;
       const st = dokForm().querySelector('[data-dk="stavba"]'); st.value = 'Labová stavba';
       st.dispatchEvent(new Event('input', { bubbles: true }));

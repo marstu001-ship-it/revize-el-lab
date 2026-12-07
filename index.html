@@ -330,10 +330,10 @@ html.view-mobile .topbar .btn{min-height:auto;padding:.35rem .55rem;font-size:.6
 /* Disketka „Uložit do archivu" — dokud jsou neuložené změny, je celá zlatá
    jako „Generovat PDF", ať je na první pohled vidět, že je co uložit.
    Po uložení krátce zezelená a pak se vrátí do klidného stavu. */
-#btn-ulozit-archiv.dirty{background:var(--gold);color:#fff;border-color:var(--gold)}
-#btn-ulozit-archiv.dirty:hover{background:#a07820;border-color:#a07820;color:#fff}
-#btn-ulozit-archiv.saved{background:#3f8b52;color:#fff;border-color:#3f8b52}
-#btn-ulozit-archiv.saved:hover{background:#3f8b52;border-color:#3f8b52;color:#fff}
+#btn-ulozit-archiv.dirty,#dok-btn-ulozit.dirty{background:var(--gold);color:#fff;border-color:var(--gold)}
+#btn-ulozit-archiv.dirty:hover,#dok-btn-ulozit.dirty:hover{background:#a07820;border-color:#a07820;color:#fff}
+#btn-ulozit-archiv.saved,#dok-btn-ulozit.saved{background:#3f8b52;color:#fff;border-color:#3f8b52}
+#btn-ulozit-archiv.saved:hover,#dok-btn-ulozit.saved:hover{background:#3f8b52;border-color:#3f8b52;color:#fff}
 
 /* ═══ SCREENS ═══ */
 .screen{display:none}.screen.active{display:block}
@@ -5670,11 +5670,11 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
 <!-- TVORBA DOKUMENTACE — formulář dokumentu (obsah kreslí JS podle DOK_TYPY) -->
 <div class="screen" id="screen-dok-form">
   <div class="dok-lista">
-    <button class="dok-mini" data-action="tdZpetNaSeznam" title="Zpět na seznam dokumentů (dokument se uloží)">← Seznam dokumentů</button>
+    <button class="dok-mini" data-action="tdZpetNaSeznam" title="Zpět na seznam dokumentů">← Seznam dokumentů</button>
     <span class="dok-lista-titul" id="dok-form-titul"></span>
     <span class="dok-stav" id="dok-stav"></span>
     <span class="dok-lista-akce">
-      <button class="dok-mini" data-action="tdUlozit" title="Uložit (Ctrl+S) — ukládá se i samo při psaní">💾 Uložit</button>
+      <button class="dok-mini" id="dok-btn-ulozit" data-action="tdUlozit" title="Uložit dokument (Ctrl+S) — jako disketka u revizí">💾 Uložit</button>
       <button class="dok-mini" data-action="tdSouborKolegovi" title="Uloží tento dokument do souboru .json — kolega ho otevře tlačítkem 📂 Načíst nebo přetažením do okna">📤 Soubor pro kolegu</button>
       <button class="btn btn-gold" data-action="tdNahled" title="Náhled PDF, tisk a uložení (Ctrl+P)">📄 Náhled PDF</button>
     </span>
@@ -6859,6 +6859,19 @@ function ulozisteRadek() {
 }
 
 function showScreen(id) {
+  // Revize: odchod z rozepsané zprávy na jinou obrazovku (Nastavení, Novinky, plán…)
+  // jde přes tentýž modal jako „← Úvod". Náhledy PDF (…pdf) jsou součást zprávy.
+  if (!window.__leaveObejit && id !== 'form' && !/pdf$/.test(id) && window.__formDirty) {
+    var fsc = document.getElementById('screen-form');
+    if (fsc && fsc.classList.contains('active')) { attemptLeaveForm(function () { showScreen(id); }); return; }
+  }
+  // Tvorba dokumentace: odchod z editoru s neuloženými změnami jde přes modal (jako u revizí).
+  if (!window.__leaveObejit && id !== 'dok-form' && id !== 'dok-pdf' && typeof dokNeulozeno === 'function' && dokNeulozeno()) {
+    var dfs = document.getElementById('screen-dok-form'), dps = document.getElementById('screen-dok-pdf');
+    if ((dfs && dfs.classList.contains('active')) || (dps && dps.classList.contains('active') && __dokPdf && __dokPdf.zpet === 'dok-form')) {
+      dokOdejit(function () { window.__leaveObejit = true; try { showScreen(id); } finally { window.__leaveObejit = false; } }); return;
+    }
+  }
   document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
   var sc = document.getElementById('screen-' + id);
   if (sc) sc.classList.add('active');
@@ -26098,6 +26111,11 @@ function refreshArchivYearOptions() {
 // zeptá se přes 3-možnostní modal (Zůstat / Zahodit / Uložit a odejít).
 // Mimo formulář (Hlavní → Hlavní) callback proběhne hned.
 function attemptLeaveForm(cb) {
+  // Po rozhodnutí (nebo když se ptát netřeba) už showScreen znovu neptá.
+  var cb0 = cb;
+  cb = function () { window.__leaveObejit = true; try { return cb0.apply(this, arguments); } finally { window.__leaveObejit = false; } };
+  if (typeof dokOdejit === 'function' && window.__dokOtevreny && (document.getElementById('screen-dok-form') || {}).classList &&
+      (document.getElementById('screen-dok-form').classList.contains('active') || document.getElementById('screen-dok-pdf').classList.contains('active'))) { dokOdejit(cb); return; }
   var formScreen = document.getElementById('screen-form');
   var onForm = formScreen && formScreen.classList.contains('active');
   if (!onForm || !window.__formDirty) { cb(); return; }
@@ -26123,7 +26141,7 @@ function attemptLeaveForm(cb) {
   }
   if (zahodit) zahodit.textContent = vArchivu ? '🗑 Zahodit změny' : '🗑 Zahodit zprávu';
   // Otevřít modal a pamatovat si callback pro async rozhodnutí uživatele
-  window.__leaveFormCb = cb;
+  window.__leaveFormCb = cb; window.__leaveKontext = 'zprava';
   var m = document.getElementById('modal-leave-form');
   if (m) m.classList.add('open');
 }
@@ -26131,12 +26149,16 @@ function attemptLeaveForm(cb) {
 function leaveFormStay() {
   var m = document.getElementById('modal-leave-form');
   if (m) m.classList.remove('open');
-  window.__leaveFormCb = null;
+  window.__leaveFormCb = null; window.__leaveKontext = '';
 }
 
 function leaveFormDiscard() {
   var m = document.getElementById('modal-leave-form');
   if (m) m.classList.remove('open');
+  if (window.__leaveKontext === 'dok') {   // tvorba dokumentace
+    window.__leaveKontext = ''; dokZahodit();
+    var cbd = window.__leaveFormCb; window.__leaveFormCb = null; if (cbd) cbd(); return;
+  }
   window.__formDirty = false;
   // Uživatel změny vědomě zahodil — koncept pro obnovu po pádu smazat,
   // jinak by ho příští start otravoval nabídkou obnovy.
@@ -26149,6 +26171,12 @@ function leaveFormDiscard() {
 function leaveFormSave() {
   var m = document.getElementById('modal-leave-form');
   if (m) m.classList.remove('open');
+  if (window.__leaveKontext === 'dok') {   // tvorba dokumentace — uložit a pak odejít
+    window.__leaveKontext = '';
+    var cbd = window.__leaveFormCb; window.__leaveFormCb = null;
+    dokUlozitOtevreny().then(function () { if (cbd) cbd(); });
+    return;
+  }
   try { saveToArchiv(); } catch(e) { console.error(e); }
   var cb = window.__leaveFormCb;
   window.__leaveFormCb = null;
@@ -27034,7 +27062,9 @@ async function init() {
     if (btn) btn.addEventListener('click', function() { volbaPodtypu(pt); });
   });
   // Návrat tam, kde uživatel byl před načtením stránky (nová verze, uspaná karta)
-  await obnovaObrazovky(obnova, draftObnoven);
+  var dokObnoven = false;
+  try { if (!draftObnoven) dokObnoven = await dokKonceptNabidnout(obnova); } catch (e) { console.error(e); }
+  if (!dokObnoven) await obnovaObrazovky(obnova, draftObnoven);
   novaVerzeHlaska();
 }
 
@@ -32627,10 +32657,15 @@ DOK_TYPY.pouvv.cist = function (koren) {
 };
 
 // ── Otevřený dokument, ukládání ─────────────────────────────────────────
-// Ukládá se samo (800 ms po poslední změně), Ctrl+S a 💾 hned. Nový
-// dokument se do seznamu dostane až po první změně — prázdný se neuloží.
+// Ukládá se JEN ručně (💾 Uložit, Ctrl+S) — stejně jako revize (2026-12-07).
+// Změna formuláře = „neuložené změny" (zlatá disketka). Pojistka proti pádu:
+// koncept rozepsaného dokumentu bokem v localStorage `revize_el_dok_koncept`
+// (mapa uid → { _t, uid, typ, vytvoreno, upraveno, ulozen, data }), nikdy ne
+// do DOK.dokumenty. Maže se při uložení, vědomém zahození a když se formulář
+// vrátí do uloženého stavu. Odchod s neuloženými změnami = modal jako u revizí.
 window.__dokOtevreny = null;
 var __dokCasovac = null, __dokGen = 0, __dokUlozenoGen = 0, __dokUklada = null;
+var DOK_KONCEPT_KLIC = 'revize_el_dok_koncept';
 
 function dokForm() { return document.getElementById('dok-form-obsah'); }
 
@@ -32647,18 +32682,42 @@ function dokFormVykreslit() {
   dokStav();
 }
 
+// Otisk stavu formuláře — podle něj se pozná, že se formulář vrátil do
+// uloženého stavu (žádná falešná zlatá disketka po překreslení / přepočtu).
+function dokOtisk() {
+  var o = window.__dokOtevreny; if (!o || !dokForm()) return '';
+  try { return JSON.stringify({ typ: o.typ, data: DOK_TYPY[o.typ].cist(dokForm()) }); } catch (e) { return ''; }
+}
+function dokZakladNastavit() { var o = window.__dokOtevreny; if (o) o.zaklad = dokOtisk(); __dokGen = __dokUlozenoGen = 0; }
+function dokNeulozeno() { return !!window.__dokOtevreny && __dokGen !== __dokUlozenoGen; }
+
 function dokStav() {
   var o = window.__dokOtevreny, el = document.getElementById('dok-stav'), tit = document.getElementById('dok-form-titul');
   if (!o || !el) return;
   var cislo = ((dokForm().querySelector('[data-dk="cislo"]') || {}).value || '').trim();
   if (tit) tit.textContent = DOK_TYPY[o.typ].nazev + (cislo ? ' · ' + cislo : '');
+  dokUlozitTlacitko();
   var dup = cislo && DOK.dokumenty.some(function (x) { return x.uid !== o.uid && String(x.cislo || '').trim() === cislo; });
   if (dup) { el.className = 'dok-stav varovani'; el.textContent = '⚠ Číslo ' + cislo + ' už má jiný dokument'; return; }
-  if (__dokGen !== __dokUlozenoGen) { el.className = 'dok-stav neulozeno'; el.textContent = '● Ukládám…'; return; }
-  if (!o.ulozen) { el.className = 'dok-stav'; el.textContent = 'Nový dokument — uloží se, jakmile něco vyplníte'; return; }
+  if (__dokUklada) { el.className = 'dok-stav neulozeno'; el.textContent = '● Ukládám…'; return; }
+  if (dokNeulozeno()) { el.className = 'dok-stav neulozeno'; el.textContent = '● neuložené změny'; return; }
+  if (!o.ulozen) { el.className = 'dok-stav'; el.textContent = 'Nový dokument — uložte tlačítkem 💾 Uložit'; return; }
   var d = o.upraveno ? new Date(o.upraveno) : null;
   el.className = 'dok-stav ulozeno';
   el.textContent = '✓ Uloženo' + (d ? ' ' + d.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) : '');
+}
+// Disketka jako u revizí: zlatá „💾 Uložit •" při neuložených změnách, po uložení krátce „💾 Uloženo".
+function dokUlozitTlacitko() {
+  var b = document.getElementById('dok-btn-ulozit'); if (!b || b.classList.contains('saved')) return;
+  var dirty = dokNeulozeno();
+  b.classList.toggle('dirty', dirty);
+  b.textContent = dirty ? '💾 Uložit •' : '💾 Uložit';
+}
+function dokOznacUlozeno() {
+  var b = document.getElementById('dok-btn-ulozit'); if (!b) return;
+  b.classList.remove('dirty'); b.classList.add('saved'); b.textContent = '💾 Uloženo';
+  clearTimeout(window.__dokUlozenoTimer);
+  window.__dokUlozenoTimer = setTimeout(function () { b.classList.remove('saved'); dokUlozitTlacitko(); }, 2500);
 }
 
 function dokZmena() {
@@ -32666,17 +32725,48 @@ function dokZmena() {
   __dokGen++;
   dokStav();
   clearTimeout(__dokCasovac);
-  __dokCasovac = setTimeout(function () { dokUlozitOtevreny(); }, 800);
+  __dokCasovac = setTimeout(dokKonceptPrubezne, 700);
 }
+// Průběžně: koncept bokem, a když formulář odpovídá uloženému stavu, nic neuloženého není.
+function dokKonceptPrubezne() {
+  __dokCasovac = null;
+  var o = window.__dokOtevreny; if (!o || !dokNeulozeno()) return;
+  var ot = dokOtisk();
+  if (ot && o.zaklad && ot === o.zaklad) { __dokUlozenoGen = __dokGen; dokKonceptSmazat(o.uid); dokStav(); return; }
+  dokKonceptZapsat();
+}
+function dokKonceptyCist() { try { return JSON.parse(localStorage.getItem(DOK_KONCEPT_KLIC) || '{}') || {}; } catch (e) { return {}; } }
+function dokKonceptZapsat() {
+  var o = window.__dokOtevreny; if (!o || !dokNeulozeno()) return;
+  try {
+    var data = DOK_TYPY[o.typ].cist(dokForm()), m = dokKonceptyCist();
+    m[o.uid] = { _t: new Date().toISOString(), uid: o.uid, typ: o.typ, vytvoreno: o.vytvoreno || '', upraveno: o.upraveno || '', ulozen: !!o.ulozen, data: data };
+    localStorage.setItem(DOK_KONCEPT_KLIC, JSON.stringify(m));
+  } catch (e) {}
+}
+function dokKonceptSmazat(uid) {
+  try { var m = dokKonceptyCist(); if (!(uid in m)) return; delete m[uid];
+    if (Object.keys(m).length) localStorage.setItem(DOK_KONCEPT_KLIC, JSON.stringify(m)); else localStorage.removeItem(DOK_KONCEPT_KLIC); } catch (e) {}
+}
+// Okno se zavírá / schovává — dopsat JEN koncept (synchronně), nikdy dokument.
+function dokKonceptHned() { clearTimeout(__dokCasovac); __dokCasovac = null; dokKonceptZapsat(); }
+window.addEventListener('pagehide', dokKonceptHned);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') dokKonceptHned(); });
 
-// Přečte formulář a zapíše dokument. „Načti – uprav – zapiš", aby okno
-// nepřepsalo dokumenty uložené mezitím v jiném okně.
+// Ruční uložení (💾 Uložit, Ctrl+S, „Uložit a odejít"). „Načti – uprav – zapiš",
+// aby okno nepřepsalo dokumenty uložené mezitím v jiném okně.
 async function dokUlozitOtevreny() {
   var o = window.__dokOtevreny; if (!o) return false;
   clearTimeout(__dokCasovac); __dokCasovac = null;
   if (__dokUklada) await __dokUklada;
   var gen = __dokGen;
   var data = DOK_TYPY[o.typ].cist(dokForm());
+  // Beze změny proti uložené verzi se nic nezapisuje (ani čas úpravy) — ani
+  // když formulář po návštěvě záložek doplnil výchozí hodnoty, které technik neměnil.
+  if (o.ulozen && (__dokGen === __dokUlozenoGen || (o.zaklad && JSON.stringify({ typ: o.typ, data: data }) === o.zaklad))) {
+    if (__dokGen === gen) { __dokUlozenoGen = gen; dokKonceptSmazat(o.uid); }
+    dokStav(); return true;
+  }
   var ted = new Date().toISOString();
   __dokUklada = (async function () {
     await dokNacist();
@@ -32687,59 +32777,122 @@ async function dokUlozitOtevreny() {
     dokZapamatovatOsoby((data.komise || []).concat(data.vypracoval ? [{ jmeno: data.vypracoval, funkce: '' }] : []));
     await dokZapsat();
   })();
+  dokStav();
   await __dokUklada; __dokUklada = null;
   if (window.__dokOtevreny !== o) return true;
-  o.upraveno = ted; o.ulozen = true; o.data = data;
-  if (__dokGen === gen) __dokUlozenoGen = gen;
+  o.upraveno = ted; o.vytvoreno = o.vytvoreno || ted; o.ulozen = true; o.data = data;
+  o.zaklad = JSON.stringify({ typ: o.typ, data: data });
+  if (__dokGen === gen) { __dokUlozenoGen = gen; dokKonceptSmazat(o.uid); }
+  else dokKonceptZapsat();
   dokStav();
   dokOsobyDatalist();
   return true;
 }
-
-// Okno se zavírá — dopsat hned, synchronně do localStorage (IndexedDB
-// to nemusí stihnout; dokNacist pak vezme novější zápis podle času).
-function dokUlozitHned() {
-  var o = window.__dokOtevreny;
-  if (!o || !__dokCasovac) return;
-  clearTimeout(__dokCasovac); __dokCasovac = null;
-  var data = DOK_TYPY[o.typ].cist(dokForm()), ted = new Date().toISOString();
-  var z = { uid: o.uid, typ: o.typ, cislo: String(data.cislo || '').trim(), vytvoreno: o.vytvoreno || ted, upraveno: ted, data: data };
-  var i = -1;
-  DOK.dokumenty.forEach(function (x, j) { if (x.uid === o.uid) i = j; });
-  if (i >= 0) DOK.dokumenty[i] = z; else DOK.dokumenty.unshift(z);
-  dokZapsat();
+async function dokUlozitRucne() {
+  if (!window.__dokOtevreny) return;
+  await dokUlozitOtevreny();
+  dokOznacUlozeno();
+  showToast('💾 Dokument uložen ✓');
 }
-window.addEventListener('pagehide', dokUlozitHned);
-document.addEventListener('visibilitychange', function () {
-  if (document.visibilityState === 'hidden' && __dokCasovac) dokUlozitOtevreny();
-});
 
-async function dokDopsat() {
-  if (__dokCasovac) await dokUlozitOtevreny();
-  else if (__dokUklada) await __dokUklada;
+// Před tiskem a náhledem PDF se dokument uloží (jako revize) — vytištěný papír
+// musí odpovídat uložené verzi. Beze změny se nic nezapisuje (data i čas zůstanou).
+async function dokUlozitProTisk() {
+  var o = window.__dokOtevreny; if (!o) return null;
+  if (dokNeulozeno() || !o.ulozen) { await dokUlozitOtevreny(); dokOznacUlozeno(); }
+  return dokAktualni();
+}
+// Uloží otevřený dokument, jen když má neuložené změny (beze změny nezapíše nic).
+async function dokUlozitZmeny() { if (window.__dokOtevreny && dokNeulozeno()) return dokUlozitOtevreny(); return false; }
+// Aktuální stav formuláře (po uložení totéž co uložená verze).
+function dokAktualni() {
+  var o = window.__dokOtevreny; if (!o) return null;
+  return { uid: o.uid, typ: o.typ, data: DOK_TYPY[o.typ].cist(dokForm()) };
+}
+
+async function dokDopsat() { if (__dokUklada) await __dokUklada; }
+
+// Odchod z editoru (jiný dokument, seznam, jiná obrazovka). S neuloženými
+// změnami TENTÝŽ modal jako u revizí (attemptLeaveForm): Zůstat / Zahodit / Uložit a odejít.
+function dokVEditoru() {
+  var s = document.getElementById('screen-dok-form'), pd = document.getElementById('screen-dok-pdf');
+  return !!((s && s.classList.contains('active')) || (pd && pd.classList.contains('active') && __dokPdf && __dokPdf.zpet === 'dok-form'));
+}
+function dokOdejit(cb) {
+  var o = window.__dokOtevreny, vEditoru = dokVEditoru();
+  if (!o || !vEditoru || !dokNeulozeno()) { cb(); return; }
+  var c = ((dokForm().querySelector('[data-dk="cislo"]') || {}).value || '').trim();
+  var nadpis = document.getElementById('leave-form-title'), text = document.getElementById('leave-form-text'), zahodit = document.getElementById('leave-form-discard');
+  if (nadpis) nadpis.textContent = o.ulozen ? '⚠️ Neuložené změny' : '⚠️ Rozepsaný dokument';
+  if (text) text.textContent = o.ulozen
+    ? 'V dokumentu ' + (c || DOK_TYPY[o.typ].nazev) + ' jsou změny, které ještě nejsou uložené. Co chcete udělat?'
+    : 'Máte rozepsaný dokument' + (c ? ' ' + c : '') + ', který ještě nebyl uložen. Co chcete udělat?';
+  if (zahodit) zahodit.textContent = o.ulozen ? '🗑 Zahodit změny' : '🗑 Zahodit dokument';
+  window.__leaveFormCb = cb; window.__leaveKontext = 'dok';
+  var m = document.getElementById('modal-leave-form'); if (m) m.classList.add('open');
+}
+function dokZahodit() {   // vědomé zahození: koncept pryč, formulář se už neukládá
+  var o = window.__dokOtevreny; if (!o) return;
+  clearTimeout(__dokCasovac); __dokCasovac = null;
+  dokKonceptSmazat(o.uid);
+  __dokUlozenoGen = __dokGen;
+  window.__dokOtevreny = null;
 }
 
 async function dokOtevrit(uid) {
+  if (dokNeulozeno() && dokVEditoru()) { dokOdejit(function () { dokOtevrit(uid); }); return; }
   await dokDopsat();
   await dokNacist();
   var x = dokNajit(uid);
   if (!x) { showToast('Dokument se nenašel — možná ho mezitím někdo smazal.'); dokOtevritSeznam(); return; }
   window.__dokOtevreny = { uid: x.uid, typ: x.typ, vytvoreno: x.vytvoreno, upraveno: x.upraveno, ulozen: true, data: dokKopie(x.data || {}) };
-  __dokGen = __dokUlozenoGen = 0;
   dokFormVykreslit();
+  dokZakladNastavit();
   showScreen('dok-form');
+  dokStav();
 }
 
 async function dokNovy(typ) {
   if (!DOK_TYPY[typ]) return;
+  if (dokNeulozeno() && dokVEditoru()) { dokOdejit(function () { dokNovy(typ); }); return; }
   await dokDopsat();
   await dokNacist();
   var d = DOK_TYPY[typ].novy();
   d.cislo = dokDalsiCislo(typ);
   window.__dokOtevreny = { uid: dokUid(), typ: typ, vytvoreno: '', upraveno: '', ulozen: false, data: d };
-  __dokGen = __dokUlozenoGen = 0;
   dokFormVykreslit();
+  dokZakladNastavit();
   showScreen('dok-form');
+  dokStav();
+}
+
+// Po startu: koncept rozepsaného dokumentu = prohlížeč spadl / okno se zavřelo
+// s neuloženou prací. Načetla-li se jen stránka v témže okně (nová verze,
+// uspaná karta), vrátí se bez ptaní — jako u revizí.
+async function dokKonceptNabidnout(obnova) {
+  var m = dokKonceptyCist(), uids = Object.keys(m); if (!uids.length) return false;
+  uids.sort(function (a, b) { return String(m[b]._t || '').localeCompare(String(m[a]._t || '')); });
+  var obnoveno = false;
+  for (var i = 0; i < uids.length; i++) {
+    var k = m[uids[i]];
+    if (!k || !k.data || !DOK_TYPY[k.typ] || obnoveno) { if (!obnoveno || !k || !DOK_TYPY[k.typ]) dokKonceptSmazat(uids[i]); continue; }
+    var ticha = !!(obnova && (obnova.s === 'dok-form' || obnova.s === 'dok-pdf') && obnova.dok && obnova.dok.uid === k.uid);
+    var kdy = k._t ? new Date(k._t).toLocaleString('cs-CZ') : '';
+    var popis = [k.data.cislo, DOK_TYPY[k.typ].kratce, k.data.oznaceni || k.data.stavba].filter(Boolean).join(' – ');
+    if (!ticha && !confirm('Našel se neuložený rozepsaný dokument' + (popis ? ' ' + popis : '') +
+        (kdy ? ' (naposledy upraven ' + kdy + ')' : '') + '.\n\nObnovit ho a pokračovat v práci?')) { dokKonceptSmazat(k.uid); continue; }
+    var x = dokNajit(k.uid);
+    window.__dokOtevreny = { uid: k.uid, typ: k.typ, vytvoreno: x ? x.vytvoreno : k.vytvoreno, upraveno: x ? x.upraveno : k.upraveno, ulozen: !!x, data: dokKopie(k.data) };
+    __dokTyp = k.typ;
+    if (x) { window.__dokOtevreny.data = dokKopie(x.data || {}); dokFormVykreslit(); window.__dokOtevreny.zaklad = dokOtisk(); window.__dokOtevreny.data = dokKopie(k.data); }
+    dokFormVykreslit();
+    if (!x) window.__dokOtevreny.zaklad = '';
+    __dokUlozenoGen = 0; __dokGen = 1;
+    showScreen('dok-form');
+    dokStav();
+    obnoveno = true;
+  }
+  return obnoveno;
 }
 
 // Jiné okno uložilo — je-li otevřený dokument tady neupravený, ukáže novější verzi.
@@ -32747,15 +32900,15 @@ function dokFormZJinehoOkna() {
   var o = window.__dokOtevreny, s = document.getElementById('screen-dok-form');
   if (!o || !o.ulozen || !s || !s.classList.contains('active')) return;
   var x = dokNajit(o.uid);
-  if (!x) { showToast('⚠ Dokument ' + (o.data.cislo || '') + ' byl v jiném okně smazán. Další změnou ho zase uložíte.', { timeout: 10000 }); return; }
+  if (!x) { showToast('⚠ Dokument ' + (o.data.cislo || '') + ' byl v jiném okně smazán. Tlačítkem 💾 Uložit ho zase uložíte.', { timeout: 10000 }); return; }
   if (String(x.upraveno || '') <= String(o.upraveno || '')) return;
   if (__dokGen !== __dokUlozenoGen) {
-    showToast('⚠ Dokument ' + (x.cislo || '') + ' jste mezitím uložil v jiném okně — tady máte rozepsané změny, uloží se přes něj.', { timeout: 10000 });
+    showToast('⚠ Dokument ' + (x.cislo || '') + ' jste mezitím uložil v jiném okně — tady máte neuložené změny, uložením ho přepíšete.', { timeout: 10000 });
     return;
   }
   var y = window.scrollY;
   o.data = dokKopie(x.data || {}); o.upraveno = x.upraveno;
-  dokFormVykreslit();
+  dokFormVykreslit(); dokZakladNastavit(); dokStav();
   window.scrollTo(0, y);
   showToast('↻ Dokument ' + (x.cislo || '') + ' byl uložen v jiném okně — formulář ukazuje novější verzi.', { timeout: 8000 });
 }
@@ -32994,7 +33147,7 @@ document.addEventListener('keydown', function (e) {
   var k = String(e.key || '').toLowerCase();
   if (k === 's') {
     e.preventDefault();
-    dokUlozitOtevreny().then(function () { showToast('💾 Dokument uložen ✓'); });
+    dokUlozitRucne();
   } else if (k === 'p') {
     e.preventDefault();
     if (typeof dokNahled === 'function') dokNahled();
@@ -33004,10 +33157,10 @@ document.addEventListener('keydown', function (e) {
 // ── Akce ────────────────────────────────────────────────────────────────
 TD_AKCE.tdZpetNaSeznam = function () {
   var typ = window.__dokOtevreny ? window.__dokOtevreny.typ : __dokTyp;
-  dokDopsat().then(function () { dokOtevritSeznam(typ); });
+  dokOdejit(function () { dokOtevritSeznam(typ); });
 };
 TD_AKCE.tdSouborKolegovi = function () { dokSouborKolegovi(); };
-TD_AKCE.tdUlozit = function () { dokUlozitOtevreny().then(function () { showToast('💾 Dokument uložen ✓'); }); };
+TD_AKCE.tdUlozit = function () { dokUlozitRucne(); };
 TD_AKCE.tdNahled = function () { if (typeof dokNahled === 'function') dokNahled(); };
 TD_AKCE.tdCisloDalsi = function () {
   var o = window.__dokOtevreny; if (!o) return;
@@ -33277,7 +33430,7 @@ function dokPdfVykreslit(x, cil, trida) {
 
 async function dokNahled() {
   var o = window.__dokOtevreny; if (!o) return;
-  await dokUlozitOtevreny();
+  o = await dokUlozitProTisk(); if (!o) return;   // tisk = uložit (jako revize)
   __dokPdf = { x: { uid: o.uid, typ: o.typ, data: o.data }, zpet: 'dok-form' };
   dokPdfVykreslit(__dokPdf.x);
 }
@@ -42929,7 +43082,7 @@ function rozvPopiskyVykreslit(x) {
 }
 TD_AKCE.tdRPopisky = async function () {
   var o = window.__dokOtevreny; if (!o) return;
-  await dokUlozitOtevreny();
+  o = await dokUlozitProTisk(); if (!o) return;   // tisk = uložit (jako revize)
   if (!rozvPopiskyRady(o.data || {}).length) { showToast('V rozvaděči zatím nejsou přístroje — není co popsat.'); return; }
   rozvPopiskyVykreslit({ uid: o.uid, typ: o.typ, data: o.data });
 };
@@ -43100,7 +43253,7 @@ function rozvStitekVykreslit(x) {
 }
 TD_AKCE.tdRStitek = async function () {
   var o = window.__dokOtevreny; if (!o) return;
-  await dokUlozitOtevreny();
+  o = await dokUlozitProTisk(); if (!o) return;   // tisk = uložit (jako revize)
   rozvStitekVykreslit({ uid: o.uid, typ: o.typ, data: o.data });
 };
 
@@ -46700,7 +46853,7 @@ function rozvSchemaVykreslit(x) {
 }
 TD_AKCE.tdRSchPdf = async function () {
   var o = window.__dokOtevreny; if (!o) return;
-  await dokUlozitOtevreny();
+  o = await dokUlozitProTisk(); if (!o) return;   // tisk = uložit (jako revize)
   rozvSchemaVykreslit({ uid: o.uid, typ: o.typ, data: o.data });
 };
 
@@ -50092,7 +50245,7 @@ function zsStitkyStranky(d, box) {
 }
 TD_AKCE.tdZsStitky = async function () {
   var o = window.__dokOtevreny; if (!o) return;
-  await dokUlozitOtevreny();
+  o = await dokUlozitProTisk(); if (!o) return;   // tisk = uložit (jako revize)
   var d = o.data || {}; if (!zsZasuvky(d).length) { showToast('Na čele zatím nejsou zásuvky — není co popsat.'); return; }
   var box = document.getElementById('dok-pdf-pages'); showScreen('dok-pdf'); box.innerHTML = '';
   var r = zsStitkyStranky(d, box), e = rozvDokEff(d);
@@ -50991,7 +51144,7 @@ async function rozvPrevest(cil) {
     var duv = pscDoDboDuvody(d);
     if (duv.length) { alert('Na rozvodnici DBO převést nejde — návrh obsahuje, co DBO neumí:\n\n• ' + duv.join('\n• ')); return; }
   }
-  await dokDopsat(); await dokNacist();
+  await dokNacist();
   var pred = { typ: o.typ, data: dokKopie(d) }, nd = dokKopie(d), stare = d.cislo || '';
   if (cil === 'psc') {
     nd.rezim = 'PSC'; nd.skrin = d.skrin ? pscZDbo(d.skrin, d.rady) : { pole: [] }; if (!d.skrin) nd.rady = [];
@@ -51001,11 +51154,11 @@ async function rozvPrevest(cil) {
   o.typ = cil; o.data = nd;
   __rz = null; __dokTyp = cil;
   dokFormVykreslit();
-  await dokUlozitOtevreny();
+  dokZmena();   // jen změna formuláře — uloží se tlačítkem 💾 Uložit
   var pozdeji = function () {
     if (window.__dokOtevreny !== o) return;
     o.typ = pred.typ; o.data = pred.data; __rz = null; __dokTyp = pred.typ;
-    dokFormVykreslit(); dokUlozitOtevreny();
+    dokFormVykreslit(); dokZmena();
   };
   showToast((cil === 'psc' ? '⚡ Převedeno na výkonový rozvaděč PSC' : '🗄 Převedeno na rozvodnici DBO') + ' — číslo ' + nd.cislo + (stare ? ' (dřív ' + stare + ')' : ''),
     { timeout: 9000, actionLabel: '↩ ZPĚT', action: pozdeji });
@@ -52639,7 +52792,7 @@ DOK_TYPY.rozv.pdf = function (d) {
 };
 TD_AKCE.tdRNavod = async function () {
   var o = window.__dokOtevreny; if (!o) return;
-  await dokUlozitOtevreny();
+  o = await dokUlozitProTisk(); if (!o) return;   // tisk = uložit (jako revize)
   var e = rozvDokEff(o.data || {});
   __dokPdf = { x: { uid: o.uid, typ: o.typ, data: o.data }, zpet: 'dok-form', nazev: ((e.vc || (o.data || {}).cislo || 'ROZ') + '_navod').replace(/[\\\/:*?"<>|\s]+/g, '_') + '.pdf' };
   window.__navodSam = true;
@@ -52919,7 +53072,7 @@ DOK_TYPY.rozv.pdf = function (d) {
 };
 TD_AKCE.tdZsPouceni = async function () {
   var o = window.__dokOtevreny; if (!o) return;
-  await dokUlozitOtevreny();
+  o = await dokUlozitProTisk(); if (!o) return;   // tisk = uložit (jako revize)
   var e = rozvDokEff(o.data || {});
   __dokPdf = { x: { uid: o.uid, typ: o.typ, data: o.data }, zpet: 'dok-form', nazev: ((e.vc || (o.data || {}).cislo || 'ZS') + '_predani_pouceni').replace(/[\\\/:*?"<>|\s]+/g, '_') + '.pdf' };
   window.__zsPouSam = true;
@@ -54633,7 +54786,7 @@ function novaVerzePruh() {
 }
 async function novaVerzeNacist() {
   autoSaveHned();
-  try { if (typeof dokDopsat === 'function') await dokDopsat(); } catch (e) {}
+  try { if (typeof dokKonceptHned === 'function') dokKonceptHned(); } catch (e) {}
   obnovaZapsat();
   window.location.reload();
 }

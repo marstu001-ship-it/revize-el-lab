@@ -686,7 +686,7 @@ nabízel „Našla se neuložená rozepsaná zpráva", i když byla uložená.
   **`autoSaveHned()`** ho při odchodu dopíše hned. Byla-li zpráva otevřená
   v témže okně, vrátí se z konceptu **bez dotazu** (`tichaObnova` v
   `init()`) a zůstane „neuloženo"; v novém okně se na koncept ptá jako dřív.
-  Dokument tvorby dokumentace dopisuje `dokUlozitHned` (pagehide, už dřív).
+  Dokument tvorby dokumentace dopisuje při odchodu jen svůj koncept (`dokKonceptHned`, od 2026-12-07).
 
 Test: `testy/test-obnova.js` (21 kontrol — zpráva i záložka, psaní těsně
 před obnovením, pruh místo obnovení a „Načíst", dokončená zpráva, plán,
@@ -1118,9 +1118,9 @@ datum, **A. Podklady** (tři normy, ↺ výchozí), **B. Popis** (tři pole
 s nabídkou textů ze vzorů), **C. Rozhodnutí a zdůvodnění** (obecný text
 + **skupiny prostorů**: prostory — i vložení z Excelu / textu nebo Ctrl+V
 (`dokRozborProstoru`), vzor, kódy a) b) c) po jedné třídě, souhrn, poznámka).
-- **Ukládá se samo** 800 ms po změně, Ctrl+S a 💾 hned, při zavření okna
-  synchronně do localStorage (`dokUlozitHned`; `_zapsano` rozhodne, který
-  zápis je novější). **Nový prázdný dokument se do seznamu neuloží.**
+- **Ukládá se jen tlačítkem 💾 Uložit / Ctrl+S** (od 2026-12-07, oddíl
+  „Tvorba dokumentace se ukládá jako revize" níž; dřív samo 800 ms po změně).
+  **Nový prázdný dokument se do seznamu neuloží.**
 - **Vzor** (`dokVzorPouzit`) přepíše kódy skupiny, doplní PRÁZDNOU poznámku
   a PRÁZDNÁ pole B — se ZPĚT. Kód jde pak ručně změnit.
 - **Vlastní vzory** (`DOK.vzory`): uložit ze skupiny (kódy, poznámka,
@@ -1197,6 +1197,50 @@ viditelnost všech objektů daného typu, nikdy ne data.
 Test: `testy/test-rozvadec-objekty.js` a `testy/test-riziko-lps.js` (po
 smazání VŠECH dokumentů daného typu objekt v datech zůstane a je dál vidět
 v seznamu, ne „Zatím tu nic není"). Na kódu před opravou spadne.
+
+## Tvorba dokumentace se ukládá jako revize (2026-12-07, blok „Otevřený dokument, ukládání")
+
+Zadání uživatele 2026-12-07: dokumenty (protokol, DBO, PSC, ZS, výpočet rizika) se už neukládají samy
+800 ms po změně, ale **jako revize**:
+
+- **Jen 💾 Uložit / Ctrl+S** (`dokUlozitRucne` → `dokUlozitOtevreny`, „načti – uprav – zapiš"). Disketka
+  `#dok-btn-ulozit` zlatá „💾 Uložit •" při neuložených změnách, po uložení krátce zelená „💾 Uloženo";
+  stav „● neuložené změny" / „✓ Uloženo 7:35" / „Nový dokument — uložte tlačítkem 💾 Uložit".
+- **Neuloženo = `__dokGen !== __dokUlozenoGen`**; `o.zaklad` = otisk `{typ, data: cist(form)}` po otevření /
+  uložení — změna vrácená na původní hodnotu se za 700 ms pozná jako čistá (`dokKonceptPrubezne`).
+- **Beze změny se nic nezapisuje** — ani 💾 Uložit, ani tisk (návštěva záložek doplní do formuláře výchozí
+  hodnoty, ty se bez změny technika neuloží). Otevření dokumentu data ani disketku nemění.
+- **Odchod s neuloženými změnami = tentýž modal jako u revizí** (`#modal-leave-form`, `dokOdejit`,
+  `window.__leaveKontext = 'dok'`): Zůstat / Zahodit změny (nový: Zahodit dokument) / Uložit a odejít —
+  ← Seznam dokumentů, ← Úvod, logo, Nastavení, Novinky, cokoli přes `showScreen` (strážce na začátku).
+- **Koncept pro pád** (localStorage `revize_el_dok_koncept` = mapa uid → `{_t, uid, typ, vytvoreno,
+  upraveno, ulozen, data}`), zapisuje se 700 ms po změně a při `pagehide` / schování okna
+  (`dokKonceptHned` — NIKDY dokument). Smaže ho uložení i zahození. Start (`dokKonceptNabidnout` v `init()`
+  po konceptu zprávy): v témže okně (sessionStorage `obnova` s tímtéž dokumentem) obnoví bez dotazu,
+  jinak se zeptá „Našel se neuložený rozepsaný dokument … Obnovit?". Obnovený je neuložený.
+- **Tisk a náhled PDF dokument ULOŽÍ** (`dokUlozitProTisk`, jako revize — vytištěné musí odpovídat uložené
+  verzi): náhled PDF, štítek, popisky, schéma, štítky čela ZS, návod, předání a poučení. 📤 Soubor pro
+  kolegu uloží a stáhne bez dotazu. Převod DBO ↔ PSC jen označí změnu.
+- **Revize:** odchod z rozepsané zprávy do Nastavení, Novinek a kamkoli jinam (strážce v `showScreen`,
+  kromě obrazovek `…pdf`) jde přes `attemptLeaveForm` — tentýž modal a texty. Po rozhodnutí
+  `__leaveObejit` zabrání druhému dotazu. Nic jiného se v revizích nezměnilo.
+- Druhé okno: neupravený dokument se načte znovu, rozepsaný ne (hláška, uložení ho přepíše).
+- Pro testy `dokUlozitZmeny()` = uložit, jen má-li dokument změny.
+
+Test: `testy/test-dok-ukladani.js` (40 kontrol — změna se sama neuloží, koncept, modal všemi třemi volbami
+u nového i uloženého, Nastavení / Novinky, všech pět tisků rozvaděče a dva u ZS dokument uloží, náhled beze
+změny nic nezapíše, otevření + záložky bajtově beze změny, pád → nabídka obnovy, F5 bez dotazu, dvě okna,
+revize: modal u Nastavení a Novinek se všemi volbami, náhled PDF bez modalu). **Přepsané testy** (spoléhaly
+na samoukládání): všude před `dokNovy` / `dokOtevrit` výslovné `dokUlozitZmeny()`; `test-dokumentace.js`
+(uloží se jen tlačítkem; řada zkušebních protokolů se zahodí), `test-obnova.js` (obnovení z konceptu
++ uložení), `test-knihovna-uloziste.js` (výslovné uložení před kontrolou dat), `test-otepleni-pv.js`
+(uložení beze změny), `test-otepleni-vetrani.js` (porovnání bez klíče `vetrani` na obou stranách),
+`test-rozvadec-napajeni.js` a `test-rozvadec-stara-data.js` (uložení beze změny = data bajtově jako
+uložená; co by se zapsalo při změně, se porovnává přes formulář se starou verzí), `test-rozvadec-objekty.js`,
+`test-rozvadec-psc.js` (převod DBO → PSC a ZPĚT se uloží tlačítkem), `test-rozvadec.js` (text stavu nového
+dokumentu), `test-rozvadec-z-revize.js`, `test-riziko-lps.js` (uložení před odchodem na seznam),
+`test-mobil.js` (úklid stavu uloží změny před odchodem). Kontroly ukládaných dat zůstaly všechny.
+Do Novinek nejde.
 
 ## Tvorba dokumentace: „📤 Soubor pro kolegu" (v9.134)
 
