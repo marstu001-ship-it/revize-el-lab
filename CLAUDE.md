@@ -2324,7 +2324,7 @@ volba `otepleni.vetrani` — **chybí = bez větrání, výpočet i PDF beze zm�
   bez větrání: …"), i v PDF. Vždy poznámka `ROT_BILANCE_POZN` (není metoda ověření dle čl. 10.10). Bez průtoku
   nebo ΔT neúplné. Prohlášení na výpočet dle 10.10.4.2 neodkazuje (`rozvOteplOdkaz` bez bilance).
 - Klíče se ukládají jen vyplněné a jen pro zvolený režim (`rozvOteplCistNavic`). Popisek pevných ztrát:
-  „UPS, IT zařízení… — údaj výrobce nebo změřený příkon". Test: `testy/test-otepleni-vetrani.js` (30).
+  „UPS, IT zařízení… — údaj výrobce nebo změřený příkon". Test: `testy/test-otepleni-vetrani.js` (41).
 
 **Penc skříně z knihovny** (2026-11-09, týž dialog): řádek **„Skříň – Penc"**
 (u PSC „Pole – Penc") jen když skříň / první pole nemá Penc a technik ho

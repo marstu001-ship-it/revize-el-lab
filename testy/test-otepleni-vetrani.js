@@ -122,6 +122,20 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
   check('bez průtoku: neúplné, chybí průtok ventilátoru s filtrem', v6.stav === 'neuplne' && v6.ch.some(t => /průtok ventilátoru/.test(t)) && /Neúplné/.test(v6.t), v6.t);
   // PDF a prohlášení
   await p.evaluate(() => dk('[data-dk="otepleni.prutok"]', '20')); await w(150);
+  // volby „Oteplení ověřeno" i u ventilátoru, navíc „posouzeno tepelnou bilancí" (pole z mřížek nejdřív vyprázdnit)
+  await p.evaluate(() => { dk('.rot-vet-ov [data-dk="otepleni.overeno"]', ''); dk('.rot-vet-ov [data-dk="otepleni.dokument"]', ''); }); await w(150);
+  const ov = await p.evaluate(() => { const f = dokForm(), d = cist(), B = rozvPdfProhlaseni(d, rozvDokEff(d)).map(q => q.html || '').join('');
+    return { vid: !f.querySelector('.rot-vet-ov').hidden, bil: !f.querySelector('.rot-vet-ov option[value="bilance"]').hidden, pr: B }; });
+  check('ventilátor: pole „Oteplení ověřeno" + „Dokument" vidět, s volbou „posouzeno tepelnou bilancí"', ov.vid && ov.bil);
+  check('ventilátor bez volby: prohlášení o oteplení nic nepíše (jako jiné neověřené)', !/oteplení (ověřeno|posouzeno)|ověření oteplení/.test(ov.pr));
+  await p.evaluate(() => { dk('.rot-vet-ov [data-dk="otepleni.overeno"]', 'bilance'); dk('.rot-vet-ov [data-dk="otepleni.dokument"]', 'Výpočet TB-3'); }); await w(150);
+  const ov2 = await p.evaluate(() => { const d = cist(); return { o: d.otepleni, pr: rozvPdfProhlaseni(d, rozvDokEff(d)).map(q => q.html || '').join('') }; });
+  check('volba bilance: uloží se a prohlášení píše „posouzeno tepelnou bilancí … (není metoda ověření dle čl. 10.10) (Výpočet TB-3)"',
+    ov2.o.overeno === 'bilance' && /oteplení posouzeno tepelnou bilancí s nuceným větráním \(není metoda ověření dle čl\. 10\.10\) \(Výpočet TB-3\)/.test(ov2.pr) && !/ověřeno zkouškou/.test(ov2.pr), JSON.stringify(ov2.o));
+  await p.evaluate(() => dk('.rot-vet-ov [data-dk="otepleni.overeno"]', 'zkouska')); await w(150);
+  const ov3 = await p.evaluate(() => { const d = cist(); return rozvPdfProhlaseni(d, rozvDokEff(d)).map(q => q.html || '').join(''); });
+  check('volba zkouškou u ventilátoru: prohlášení „oteplení ověřeno zkouškou (Výpočet TB-3)"', /oteplení ověřeno zkouškou \(Výpočet TB-3\)/.test(ov3) && !/tepelnou bilancí/.test(ov3));
+  await p.evaluate(() => { dk('.rot-vet-ov [data-dk="otepleni.overeno"]', ''); dk('.rot-vet-ov [data-dk="otepleni.dokument"]', ''); }); await w(150);
   const pdf = await p.evaluate(() => { const d = cist(); return { o: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join(''), pr: rozvPdfProhlaseni(d, rozvDokEff(d)).map(q => q.html || '').join(''),
     pril: rozvOteplPriloha(d) }; });
   check('PDF: Větrání skříně, ventilátor, termostat, bilance s přepočtem Penc, poznámka',
@@ -134,9 +148,55 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
   await p.selectOption('[data-dk="otepleni.vetrani"]', 'bez'); await w(150);
   const z = await p.evaluate(() => cist().otepleni);
   check('„bez větrání": klíče větrání, ventilátoru i ověření zmizí', !/vetrani|ventilator|prutok|termostat|pencVetrani|overeno|dokument/.test(JSON.stringify(z)), JSON.stringify(z));
-  // ZS: bilance funguje i u zásuvkové skříně
-  const zs = await p.evaluate(() => { const d = cist(); d.rezim = 'ZS'; d.otepleni.vetrani = 'ventilator'; d.otepleni.prutok = '20'; const v = rozvOteplVypocet(d); return !!v.bilance && v.stav === 'vyhovuje'; });
-  check('zásuvková skříň (ZS): bilance s ventilátorem', zs);
+
+  // mřížky bez zatržení: volba „bilance" se nenabízí a neuloží
+  await p.selectOption('[data-dk="otepleni.vetrani"]', 'mrizky'); await w(150);
+  await p.uncheck('[data-dk="otepleni.pencVetrani"]'); await w(150);
+  const mb = await p.evaluate(() => ({ h: dokForm().querySelector('.rot-vet-ov option[value="bilance"]').hidden, v: !dokForm().querySelector('.rot-vet-ov').hidden }));
+  check('mřížky bez zatržení: volba „posouzeno tepelnou bilancí" schovaná', mb.h && mb.v);
+  await p.selectOption('[data-dk="otepleni.vetrani"]', 'bez'); await w(150);
+
+  // ── 4. PSC ───────────────────────────────────────────────────────────
+  const psc = await p.evaluate(async () => {
+    await dokNovy('psc'); rozvSkrinNastavit(rozvKnihPolozka('v-pole-600'));
+    const g = pscGeo(__rz).rady, deska = g.find(q => q.deska).i, din = g.find(q => !q.deska).i;
+    const qf = rozvVlozit('v-qf-3-250', deska, 0), fa = rozvVlozit('v-fa-3-C32', din, 0), fa2 = rozvVlozit('v-fa-1-B16', din, 1);
+    rozvZmena('t', () => { qf.p.pv = 30; qf.p.pvCelkem = true; fa.p.pv = 3; fa2.p.pv = 2; __rz.skrin.pole[0].penc = 150; });
+    const z = DOK_TYPY.rozv.cist(dokForm()); z.tech = { ina: '250' };
+    const V = o => { const d = dokKopie(z); d.otepleni = Object.assign({ tmax: '55', prirazka: '30' }, o); return rozvOteplVypocet(d); };
+    const vb = V({}), vf = V({ vetrani: 'ventilator', prutok: '20', dt: '35' }), vm0 = V({ vetrani: 'mrizky' }), vm1 = V({ vetrani: 'mrizky', pencVetrani: true });
+    const d2 = dokKopie(z); d2.skrin.pole.push(dokKopie(d2.skrin.pole[0])); d2.otepleni = { tmax: '55', vetrani: 'ventilator', prutok: '20' }; const v2 = rozvOteplVypocet(d2);
+    // UI: Dokumenty PSC s jedním polem mají volbu větrání
+    rozvZalozkaNastavit('dok'); const od = document.querySelector('[data-oddil="otepleni"]'); if (od) od.open = true;
+    const sel = !!dokForm().querySelector('[data-dk="otepleni.vetrani"]');
+    return { vb: [vb.stav, vb.penc], vf: { stav: vf.stav, penc: vf.penc, pencBil: vf.bilance && vf.bilance.pencBil, Q: vf.bilance && vf.bilance.Q, celkem: vf.celkem, info: vf.stavPenc },
+      vm0: [vm0.stav, !!vm0.nelzeVetrani], vm1: [vm1.stav, vm1.stav === vb.stav, Math.abs(vm1.celkem - vb.celkem) < 1e-9], v2: [v2.stav, !!v2.bilance, !!v2.nelzeVetrani], sel };
+  });
+  check('PSC jedno pole: ventilátor — Penc 150 W z pole přepočtené na 20 K (×20/35), hlavní výsledek z bilance, Penc jen informace',
+    psc.vf.penc === 150 && blizko(psc.vf.pencBil, 150 * 20 / 35) && blizko(psc.vf.Q, Math.max(0, psc.vf.celkem - 150 * 20 / 35)) && psc.vf.stav === 'vyhovuje' && psc.vf.info === 'vyhovuje', JSON.stringify(psc.vf));
+  check('PSC jedno pole: mřížky bez zatržení = nelze (mřížky), se zatržením výpočet jako bez větrání', psc.vm0[0] === 'nelze' && psc.vm0[1] && psc.vm1[1] && psc.vm1[2] && psc.vb[1] === 150, JSON.stringify(psc));
+  check('PSC se 2 poli + ventilátor: pořád „nelze", žádná bilance', psc.v2[0] === 'nelze' && !psc.v2[1] && !psc.v2[2], JSON.stringify(psc.v2));
+  check('PSC jedno pole: v Dokumentech je volba „Větrání skříně"', psc.sel);
+
+  // ── 5. zásuvková skříň ───────────────────────────────────────────────
+  await p.evaluate('window.__zs = ' + require('./zasuvkova-skrin.js').toString());
+  const zs0 = await p.evaluate(async () => { await __zs(); const u = __dokOtevreny.uid; await dokNacist(); const pred = JSON.stringify(DOK.dokumenty.find(x => x.uid === u));
+    await dokOtevrit(u); await new Promise(r => setTimeout(r, 300)); rozvZalozkaNastavit('dok'); const od = document.querySelector('[data-oddil="otepleni"]'); if (od) od.open = true;
+    await dokNacist(); const po = JSON.stringify(DOK.dokumenty.find(x => x.uid === u));
+    const d = cist(); return { u, pred, po, d, sel: !!dokForm().querySelector('[data-dk="otepleni.vetrani"]') }; });
+  check('ZS bez větrání: otevření a Dokumenty data nemění, žádný klíč větrání', zs0.pred === zs0.po && !/vetrani/.test(zs0.po) && zs0.sel);
+  const zsNove = await p.evaluate(d => ({ v: JSON.stringify(rozvOteplVypocet(d), (k, x) => k === 'x' || k === 'vetrani' ? undefined : x), pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }), zs0.d);
+  const ps2 = await ctx.newPage(); ps2.on('dialog', d => d.accept());
+  try {
+    await ps2.goto('http://127.0.0.1:' + STARA + '/index.html'); await w(1200);
+    const zsSt = await ps2.evaluate(d => ({ v: JSON.stringify(rozvOteplVypocet(d), (k, x) => k === 'x' ? undefined : x), pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }), zs0.d);
+    check('ZS bez větrání: výpočet i stránka PDF oteplení jako předchozí verze', zsSt.v === zsNove.v && zsSt.pdf === zsNove.pdf, zsSt.v.length + ' / ' + zsNove.v.length);
+  } catch (e) { check('ZS: předchozí verze na ' + STARA, false, e.message); }
+  await ps2.close();
+  const zsv = await p.evaluate(() => { __rz.rady.forEach(r => r.prvky.forEach(x => { x.p.pv = 2; })); dokZmena();
+    const d = cist(); d.otepleni = Object.assign({}, d.otepleni, { tmax: '55', vetrani: 'ventilator', prutok: '30', ventilator: 'VF-1' }); const v = rozvOteplVypocet(d);
+    return { stav: v.stav, ch: v.chybi, penc: v.penc, Q: v.bilance && v.bilance.Q, celkem: v.celkem, pr: v.bilance && v.bilance.potreba }; });
+  check('ZS ventilátor: bilance s celými ztrátami (skříň bez Penc), výsledek vydán', zsv.penc === '' && blizko(zsv.Q, zsv.celkem) && (zsv.stav === 'vyhovuje' || zsv.stav === 'nevyhovuje') && blizko(zsv.pr, 3.1 * zsv.celkem / 20), JSON.stringify(zsv));
 
   check('bez chyb na stránce', !err.length, err.join(' | '));
   await b.close();

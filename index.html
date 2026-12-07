@@ -42691,7 +42691,7 @@ function rozvPdfProhlaseni(d, e) {
   var normy = ['ČSN EN IEC 61439-1 ed. 3 (EN IEC 61439-1:2021)', e.n2 ? 'ČSN EN IEC 61439-2 ed. 3 (EN IEC 61439-2:2021)' : 'ČSN EN IEC 61439-3 ed. 2 (EN IEC 61439-3:2024)'].concat(d.rohs === true ? ['ČSN EN IEC 63000'] : []);
   var ul = function (a) { return '<ul class="rz-ps-ul">' + a.map(function (x) { return '<li>– ' + esc(x) + '</li>'; }).join('') + '</ul>'; };
   var dalsi = [e.overeni ? 'ověření návrhu: ' + e.overeni : '', e.psc && rozvVyber(d).overeni ? 'ověření návrhu (systém výrobce) – příloha „Ověření návrhu"' : '',
-    e.otepleni ? 'oteplení: ' + e.otepleni : '', e.psc || rozvOteplVypocet(d).nelzeVetrani ? pscOteplOvereno(d) : '',
+    e.otepleni ? 'oteplení: ' + e.otepleni : '', e.psc || rozvOteplVypocet(d).vetrani !== 'bez' ? pscOteplOvereno(d) : '',
     rozvOteplOdkaz(d) ? 'ověření oteplení výpočtem dle čl. 10.10.4.2 – příloha' : '',
     'kusové ověření dle čl. 11 – protokol č. ' + (e.ko || '……') + ' ze dne ' + (dokDatumCz(e.zkDatum) || '……')].filter(Boolean).join('; ') + '.';
   var vyr = e.vyr;
@@ -43350,6 +43350,7 @@ var ROT_PRIRAZKY = [['50', '50 % (odhad BEAMA)'], ['30', '30 % (Schneider – je
 var ROT_VETRANI = [['bez', 'bez větrání'], ['mrizky', 'přirozené – větrací mřížky'], ['ventilator', 'nucené – ventilátor']];
 var ROT_BILANCE_POZN = 'Inženýrská tepelná bilance podle katalogů výrobců (nadmořská výška do 100 m), není metodou ověření dle ČSN EN 61439-1 čl. 10.10. Oteplení ověřte zkouškou, odvozením nebo IEC TR 60890.';
 var ROT_MRIZKY_NELZE = 'Penc uzavřené skříně pro skříň s otvory neplatí – ověřte podle IEC TR 60890 (čl. 10.10.4.3), zkouškou nebo odvozením.';
+var ROT_OVERENO_BILANCE = ['bilance', 'posouzeno tepelnou bilancí (není metoda ověření dle čl. 10.10)'];   // jen u ventilátoru
 var ROT_OVERENO = [['', '— vyberte —'], ['zkouska', 'zkouškou'], ['odvozeni', 'odvozením od ověřeného referenčního návrhu výrobce systému']];   // PSC nad 630 A / víc polí
 var ROT_ZDROJ_PRIRAZKY = { '50': 'odhad BEAMA', '30': 'Schneider – jen spoje', '@': 'zadal technik' };
 function rotOdvozeneDt(sk) {
@@ -43653,16 +43654,19 @@ function rotVetraniHtml(d, o) {
   return '<div class="rot-vet"><div class="g3">' + rzVolba(d, { 'otepleni.vetrani': 'bez' }, 'otepleni.vetrani', 'Větrání skříně', ROT_VETRANI) + '</div>' +
     '<div class="rot-vet-mr"' + (vt === 'mrizky' ? '' : ' hidden') + '>' +
       rzZatrh('otepleni.pencVetrani', 'Penc udává výrobce pro skříň s těmito větracími otvory', o.pencVetrani === true) +
-      '<div class="dk-pozn">Bez tohoto údaje výpočet dle čl. 10.10.4.2 neplatí — ' + esc(ROT_MRIZKY_NELZE) + '</div>' +
-      '<div class="g3 rot-vet-ov"' + (vt === 'mrizky' && o.pencVetrani !== true ? '' : ' hidden') + '>' +
-        rzVolba(d, {}, 'otepleni.overeno', 'Oteplení ověřeno', ROT_OVERENO, { span: 'span2' }) +
-        dkPole('otepleni.dokument', 'Dokument výrobce systému / protokol zkoušky', o.dokument || '', { span: 'span3', ph: 'název, číslo, datum' }) + '</div></div>' +
+      '<div class="dk-pozn">Bez tohoto údaje výpočet dle čl. 10.10.4.2 neplatí — ' + esc(ROT_MRIZKY_NELZE) + '</div></div>' +
     '<div class="rot-vet-vn"' + (vt === 'ventilator' ? '' : ' hidden') + '><div class="g3">' +
       dkPole('otepleni.ventilator', 'Ventilátor (typ)', o.ventilator || '', { ph: 'výrobce a typ s filtrem' }) +
       dkPole('otepleni.prutok', 'Průtok ventilátoru s filtrem (m³/h)', o.prutok || '', { attr: ' inputmode="decimal"', ph: 'údaj výrobce', za: '<span class="dk-nepov">údaj výrobce pro ventilátor s filtrem</span>' }) +
       dkPole('otepleni.termostat', 'Termostat (typ a nastavení °C)', o.termostat || '', { nepov: true, ph: 'např. termostat …, sepnutí 35 °C' }) +
-    '</div><div class="dk-pozn">Potřebný průtok V = 3,1 × Q / ΔT (m³/h); Q = celkové ztráty − Penc skříně (bez Penc celé ztráty), ΔT = dovolené oteplení vzduchu v krytu výš.</div></div></div>';
+    '</div><div class="dk-pozn">Potřebný průtok V = 3,1 × Q / ΔT (m³/h); Q = celkové ztráty − Penc skříně (bez Penc celé ztráty), ΔT = dovolené oteplení vzduchu v krytu výš.</div></div>' +
+    // čím bylo oteplení ověřeno — mřížky bez Penc výrobce a ventilátor (jako u PSC); volba „bilance" jen u ventilátoru
+    '<div class="g3 rot-vet-ov"' + (rotOvereniVidet(o) ? '' : ' hidden') + '>' +
+      rzVolba(d, {}, 'otepleni.overeno', 'Oteplení ověřeno', ROT_OVERENO.concat([ROT_OVERENO_BILANCE]), { span: 'span2' })
+        .replace('<option value="bilance"', '<option value="bilance"' + (vt === 'ventilator' ? '' : ' hidden')) +
+      dkPole('otepleni.dokument', 'Dokument výrobce systému / protokol zkoušky', o.dokument || '', { span: 'span3', ph: 'název, číslo, datum' }) + '</div></div>';
 }
+function rotOvereniVidet(o) { return (o.vetrani === 'mrizky' && o.pencVetrani !== true) || o.vetrani === 'ventilator'; }
 // Přepočet při psaní — jen čísla v tabulce a výsledek (kurzor zůstane).
 function rozvOteplObnovit() {
   var f = dokForm(), box = f && f.querySelector('#rot-vysledek'); if (!box) return;
@@ -43683,7 +43687,9 @@ function rozvOteplObnovit() {
   var rv = f.querySelector('.rot-rdf-vl'); if (rv) rv.hidden = (d.otepleni || {}).rdfRezim !== 'vyrobce';
   var vt = (d.otepleni || {}).vetrani, vm = f.querySelector('.rot-vet-mr'), vn = f.querySelector('.rot-vet-vn');
   if (vm) vm.hidden = vt !== 'mrizky'; if (vn) vn.hidden = vt !== 'ventilator';
-  var vo = f.querySelector('.rot-vet-ov'); if (vo) vo.hidden = !(vt === 'mrizky' && (d.otepleni || {}).pencVetrani !== true);
+  var vo = f.querySelector('.rot-vet-ov'); if (vo) { vo.hidden = !rotOvereniVidet(d.otepleni || {});
+    var ob = vo.querySelector('option[value="bilance"]'); if (ob) ob.hidden = vt !== 'ventilator';
+    var os = vo.querySelector('select'); if (os && os.value === 'bilance' && vt !== 'ventilator') os.value = ''; }
   var zv = f.querySelector('[data-dk="dokVyber.otepleni"]');   // výchozí = přiložit jen při „vyhovuje" (odvozené, neukládá se)
   if (zv) { var auto = v.stav === 'vyhovuje', bylo = zv.getAttribute('data-odv') === 'true';
     if (zv.checked === bylo) zv.checked = auto;   // technik volbu neměnil → jde s výsledkem
@@ -43911,8 +43917,9 @@ function rozvOteplCistNavic(koren, d) {
     if (!pscJe(d)) {   // DBO/ZS: „Oteplení ověřeno" jen u mřížek bez Penc výrobce, a jen vyplněné
       if (d.otepleni.overeno === '') delete d.otepleni.overeno;
       if (d.otepleni.dokument === '') delete d.otepleni.dokument;
-      if (vtPuv !== undefined && !(d.otepleni.vetrani === 'mrizky' && d.otepleni.pencVetrani !== true)) { delete d.otepleni.overeno; delete d.otepleni.dokument; }
+      if (vtPuv !== undefined && !rotOvereniVidet(d.otepleni)) { delete d.otepleni.overeno; delete d.otepleni.dokument; }
     }
+    if (d.otepleni.overeno === 'bilance' && d.otepleni.vetrani !== 'ventilator') delete d.otepleni.overeno;   // bilance jen u ventilátoru
     if (d.otepleni.vetrani !== 'ventilator') { delete d.otepleni.ventilator; delete d.otepleni.prutok; delete d.otepleni.termostat; }
   }
   if (d.otepleni && !Object.keys(d.otepleni).some(function (k) { var v = d.otepleni[k]; return v !== '' && v !== false && v != null; })) delete d.otepleni;
@@ -51197,6 +51204,8 @@ TD_AKCE.tdROvPridat = function () {
 TD_AKCE.tdROvOdebrat = function (el) { var r = el.closest('.rz-ov-volny'); if (r) { r.remove(); dokZmena(); } };
 function pscOteplOvereno(d) {
   var o = d.otepleni || {}, v = rozvOteplVypocet(d);
+  if (v.bilance && o.overeno) return o.overeno === 'bilance' ? 'oteplení posouzeno tepelnou bilancí s nuceným větráním (není metoda ověření dle čl. 10.10)' + (o.dokument ? ' (' + o.dokument + ')' : '')
+    : 'oteplení ověřeno ' + (o.overeno === 'zkouska' ? 'zkouškou' : 'odvozením od ověřeného referenčního návrhu výrobce systému') + (o.dokument ? ' (' + o.dokument + ')' : '');
   if (v.stav !== 'nelze' || !o.overeno) return '';
   return 'oteplení ověřeno ' + (o.overeno === 'zkouska' ? 'zkouškou' : 'odvozením od ověřeného referenčního návrhu výrobce systému') + (o.dokument ? ' (' + o.dokument + ')' : '');
 }
